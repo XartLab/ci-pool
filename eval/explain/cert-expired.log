@@ -1,0 +1,9 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run ./scripts/fetch-toolchain.sh
+2026-03-04T10:11:12.2604560Z ./scripts/fetch-toolchain.sh
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z fetching https://artifacts.example.org/toolchain/gcc-14.2.tar.zst
+2026-03-04T10:11:12.6714560Z curl: (60) SSL certificate problem: certificate has expired
+2026-03-04T10:11:12.8084560Z More details here: https://curl.se/docs/sslcerts.html
+2026-03-04T10:11:12.9454560Z curl failed to verify the legitimacy of the server and therefore could not
+2026-03-04T10:11:13.0824560Z establish a secure connection to it.
+2026-03-04T10:11:13.2194560Z ##[error]Process completed with exit code 60.

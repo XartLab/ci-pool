@@ -1,0 +1,12 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run shellcheck deploy/*.sh
+2026-03-04T10:11:12.2604560Z shellcheck deploy/*.sh
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z 
+2026-03-04T10:11:12.6714560Z In deploy/release.sh line 18:
+2026-03-04T10:11:12.8084560Z rm -rf $BUILD_DIR/*
+2026-03-04T10:11:12.9454560Z        ^--------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+2026-03-04T10:11:13.0824560Z        ^----------^ SC2115 (warning): Use "${var:?}" to ensure this never expands to /* .
+2026-03-04T10:11:13.2194560Z 
+2026-03-04T10:11:13.3564560Z For more information:
+2026-03-04T10:11:13.4934560Z   https://www.shellcheck.net/wiki/SC2115 -- Use "${var:?}" to ensure this never expands to /* .
+2026-03-04T10:11:13.6304560Z ##[error]Process completed with exit code 1.

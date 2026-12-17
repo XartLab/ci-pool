@@ -1,0 +1,11 @@
+# ci-pool: everything else has a built-in default (deploy/defaults.toml lists them all).
+
+# GitHub accounts and organizations to serve (a first `ci-pool setup` writes the account `gh` is logged in as). Any repository of theirs whose workflow says
+# `runs-on: cp` is picked up on its own; nothing is registered by hand.
+owners = []
+
+# One repository whose "CI health" issue every repository reports into.
+# health_repo = "owner/name"
+
+[wsl]
+distro = "@DISTRO@"

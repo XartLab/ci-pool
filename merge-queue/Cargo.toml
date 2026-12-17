@@ -1,0 +1,30 @@
+[package]
+name = "merge-queue"
+version = "0.1.0"
+edition = "2024"
+# `File::lock` (the lock of holds.json) is in the standard library from 1.89.
+rust-version = "1.89"
+
+[dependencies]
+queue-settings = { path = "settings" }
+queue-http = { path = "http" }
+humantime = "2.4.0"
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+regex = "1.13.2"
+yaml-rust2 = { version = "0.13", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+queue-http = { path = "http", features = ["loopback-only"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"

@@ -1,0 +1,5 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run make build
+2026-03-04T10:11:12.2604560Z make build
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z cc -O2 -c src/main.c -o build/main.o
+2026-03-04T10:11:12.6714560Z ##[error]The operation was canceled.

@@ -1,0 +1,251 @@
+name: Release
+# A pushed tag `vX.Y.Z` publishes one release: ci-pool.exe (the Linux half embedded), its sha256,
+# the CycloneDX SBOM and a build provenance attestation. `ci-pool update` reads these files.
+#
+# Every job runs on a GitHub-hosted runner, on purpose: a release must not depend on the pool
+# being healthy (the pool is what a release repairs). The `cp` and `cp-win` runners of ci.yml are
+# not used here.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+env:
+  # What `.cargo/config.toml` asks for (target-cpu=native) would tie the binary to the CPU of the
+  # runner that built it; a release has to run anywhere. This replaces those flags.
+  RUSTFLAGS_LINUX: '-C target-cpu=x86-64'
+  RUSTFLAGS_WINDOWS: '-C target-cpu=x86-64 -C target-feature=+crt-static'
+
+jobs:
+  # The tag, the version in Cargo.toml and `ci-pool --version` are one number, or nothing is built.
+  version:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.repository.fork == false && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to read the CI runs of the tagged commit
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          want="${tag#v}"
+          have=$(sed -n '/^\[package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p}' Cargo.toml | head -n1)
+          if [ -z "$have" ]; then echo "::error::no version found in Cargo.toml"; exit 1; fi
+          if [ "$want" != "$have" ]; then
+            echo "::error::tag $tag says version $want but Cargo.toml says $have: change one so they match (the tag is made after the version is committed), then tag again"
+            exit 1
+          fi
+          echo "version=$have" >> "$GITHUB_OUTPUT"
+      # Only what the default branch holds and CI passed is published: a tag on a side branch or
+      # on a commit nobody tested would put its code on every machine that updates.
+      - name: The tagged commit is on the default branch and passed CI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          default=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$default...$GITHUB_SHA" --jq .status)
+          case "$status" in
+            identical | behind) ;;
+            *) echo "::error::commit $GITHUB_SHA of tag $GITHUB_REF_NAME is not on $default (compare says: $status): tag a commit that was merged"; exit 1 ;;
+          esac
+          # A `push` run of ci.yml on this commit (a pull request's run of the same commit is of its
+          # merge result, not of what is tagged) whose `test` and `test-windows` jobs both concluded
+          # success (a run that was green only because those jobs were skipped does not count).
+          ok=0
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=50" --jq '.workflow_runs[] | select(.status == "completed" and .event == "push") | .id'); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select((.name == "test" or .name == "test-windows") and .conclusion == "success") | .name] | unique | length')
+            if [ "$n" -ge 2 ]; then ok=1; fi
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::no run of ci.yml on commit $GITHUB_SHA has both the test and the test-windows job green: wait for it, or fix it, then tag again"
+            exit 1
+          fi
+
+  # The Linux half, built the way deploy/build.ps1 builds it (`cargo build --release`, glibc,
+  # dynamically linked) but inside the oldest supported distro release, Rocky Linux 9 (glibc 2.34):
+  # a binary built there runs on 9 and on 10. The image is pinned by digest.
+  guest:
+    needs: version
+    runs-on: ubuntu-latest
+    container: rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      sha: ${{ steps.digest.outputs.sha }}
+    steps:
+      - run: dnf install -y gcc git tar
+      # What the build used, in the log: the image (pinned by digest above) and every package in it.
+      - name: Record the build inputs
+        run: |
+          echo "build-input: image rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4"
+          rpm -qa | sort | sed 's/^/build-input: rpm /'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain the project is tested with
+        run: |
+          # rustup-init itself is pinned: version 1.28.2, and its published SHA-256 is checked before it runs.
+          curl --proto '=https' --tlsv1.2 -sSfo rustup-init https://static.rust-lang.org/rustup/archive/1.28.2/x86_64-unknown-linux-gnu/rustup-init
+          echo "20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c  rustup-init" | sha256sum -c -
+          chmod +x rustup-init
+          ./rustup-init -y --profile minimal --default-toolchain none
+          # Not added to $GITHUB_PATH: in this container job that left a PATH without `sh`, and the
+          # next step could not start (v0.1.1's first run). The tools are called by their full path.
+          "$HOME/.cargo/bin/rustup" toolchain install --profile minimal
+          "$HOME/.cargo/bin/rustc" --version
+      - name: Build the guest binary
+        env:
+          RUSTFLAGS: ${{ env.RUSTFLAGS_LINUX }}
+          # `.cargo/config.toml` names a linker that only the distro has.
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: cc
+        run: '"$HOME/.cargo/bin/cargo" build --release --locked'
+      - run: cp target/release/ci-pool ci-pool-guest
+      - id: digest
+        run: echo "sha=$(sha256sum ci-pool-guest | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ci-pool-guest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guest
+          path: ci-pool-guest
+          if-no-files-found: error
+
+  # The built guest runs where it will run: on every supported release, before anything is published.
+  check-guest:
+    needs: [version, guest]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image:
+          - rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4
+          - rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    permissions:
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guest
+          path: guest
+      - name: The guest starts and says the tag's version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          IMAGE: ${{ matrix.image }}
+          SHA: ${{ needs.guest.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$SHA  guest/ci-pool-guest" | sha256sum -c -
+          gh attestation verify guest/ci-pool-guest --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+          chmod +x guest/ci-pool-guest
+          got=$(docker run --rm --network none -v "$PWD/guest:/guest:ro" "$IMAGE" /guest/ci-pool-guest --version)
+          test "$got" = "ci-pool $VERSION" || { echo "::error::the guest says '$got' on $IMAGE, the tag says $VERSION"; exit 1; }
+
+  windows:
+    needs: [version, guest, check-guest]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guest
+          path: guest
+      - name: Verify the guest before embedding it
+        shell: pwsh
+        env:
+          SHA: ${{ needs.guest.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ((Get-FileHash guest/ci-pool-guest -Algorithm SHA256).Hash -ne $env:SHA) { throw 'guest checksum mismatch' }
+          gh attestation verify guest/ci-pool-guest --repo $env:GITHUB_REPOSITORY --signer-workflow "$env:GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref $env:GITHUB_REF --source-digest $env:GITHUB_SHA
+          if ($LASTEXITCODE) { throw 'guest provenance failed' }
+      - name: Install the Rust toolchain the project is tested with
+        shell: pwsh
+        run: |
+          # The same pinned rustup-init as the guest job (Windows build, its published SHA-256 checked); the
+          # toolchain is the one rust-toolchain.toml names.
+          Invoke-WebRequest https://static.rust-lang.org/rustup/archive/1.28.2/x86_64-pc-windows-msvc/rustup-init.exe -OutFile rustup-init.exe
+          $got = (Get-FileHash rustup-init.exe -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne "88d8258dcf6ae4f7a80c7d1088e1f36fa7025a1cfd1343731b4ee6f385121fc0") { throw "rustup-init.exe has sha256 $got, not the pinned one" }
+          ./rustup-init.exe -y --profile minimal --default-toolchain none
+          "$env:USERPROFILE\.cargo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & "$env:USERPROFILE\.cargo\bin\rustup.exe" toolchain install --profile minimal
+      - name: Build ci-pool.exe with the guest binary inside
+        shell: pwsh
+        env:
+          RUSTFLAGS: ${{ env.RUSTFLAGS_WINDOWS }}
+          # `ci-pool update` reads releases from here unless the config names another repository.
+          CI_POOL_RELEASE_REPO: ${{ github.repository }}
+        run: pwsh deploy/build.ps1 -GuestBin guest/ci-pool-guest -TargetDir "$env:RUNNER_TEMP/target"
+      - name: The program says the tag's version
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $got = & "$env:RUNNER_TEMP/target/release/ci-pool.exe" --version
+          if ($got.Trim() -ne "ci-pool $env:VERSION") { throw "ci-pool.exe says '$got', the tag says $env:VERSION" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/target/release/ci-pool.exe" out/ci-pool.exe
+          $hash = (Get-FileHash out/ci-pool.exe -Algorithm SHA256).Hash.ToLower()
+          # The form `sha256sum` writes: ci-pool update and `sha256sum -c` both read it.
+          [IO.File]::WriteAllText("$PWD/out/ci-pool.exe.sha256", "$hash  ci-pool.exe`n")
+      - name: Make SKILL.md
+        shell: pwsh
+        run: |
+          & ./out/ci-pool.exe skill --repo "$env:GITHUB_REPOSITORY" | Set-Content -Encoding utf8 out/SKILL.md
+          if ($LASTEXITCODE -or !(Get-Item out/SKILL.md).Length) { throw 'skill generation failed' }
+      - run: cargo install cargo-cyclonedx --locked --version 0.5.10
+      - run: cargo cyclonedx --format json --spec-version 1.5 --override-filename ci-pool.cdx
+      - run: Copy-Item ci-pool.cdx.json out/ci-pool.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: [version, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+      id-token: write # the attestation is signed with this run's identity
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: out
+      - name: The checksum file matches the program
+        run: |
+          (cd out && sha256sum -c ci-pool.exe.sha256)
+          test -s out/SKILL.md
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            out/ci-pool.exe
+            out/ci-pool.cdx.json
+            out/SKILL.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$GITHUB_SHA"
+          flags=()
+          # A version with a suffix (v1.2.0-rc.1) is a pre-release: `latest` never points at it.
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          files=(out/ci-pool.exe out/ci-pool.exe.sha256 out/ci-pool.cdx.json out/SKILL.md)
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}" "${files[@]}"

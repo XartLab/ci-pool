@@ -1,0 +1,10 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run mvn -B -q verify
+2026-03-04T10:11:12.2604560Z mvn -B -q verify
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z [ERROR] COMPILATION ERROR :
+2026-03-04T10:11:12.6714560Z [ERROR] /home/runner/work/shop/shop/src/main/java/acme/shop/OrderService.java:[42,31] cannot find symbol
+2026-03-04T10:11:12.8084560Z   symbol:   method totalWithTax()
+2026-03-04T10:11:12.9454560Z   location: variable order of type acme.shop.Order
+2026-03-04T10:11:13.0824560Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project shop: Compilation failure
+2026-03-04T10:11:13.2194560Z [ERROR] -> [Help 1]
+2026-03-04T10:11:13.3564560Z ##[error]Process completed with exit code 1.

@@ -1,0 +1,8 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run make integration
+2026-03-04T10:11:12.2604560Z make integration
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z [suite 1/9] api ... ok (212s)
+2026-03-04T10:11:12.6714560Z [suite 2/9] billing ... ok (388s)
+2026-03-04T10:11:12.8084560Z [suite 3/9] search ... ok (540s)
+2026-03-04T10:11:12.9454560Z [suite 4/9] reports ...
+2026-03-04T10:11:13.0824560Z ##[error]The job running on runner cp-3 has exceeded the maximum execution time of 30 minutes.

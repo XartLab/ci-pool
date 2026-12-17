@@ -1,0 +1,14 @@
+[package]
+name = "queue-http"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+# Test builds of the crates that depend on this one turn it on: the client then refuses any host
+# that is not this machine, so no test can spend the real allowance or the real token.
+loopback-only = []
+
+[dependencies]
+serde_json = "1"
+ureq = { version = "3", default-features = false, features = ["native-tls", "gzip"] }

@@ -1,0 +1,8 @@
+# Files and functions over the size limits, with their size today: a file may have 800 lines
+# outside its tests and a function 150 (tests/layering/size.rs). One `<path>[::<function>] <lines>`
+# per line. A listed offender may shrink, and then its number here must be lowered to match; it
+# may not grow, and a new one may not appear. An offender that fell under its limit or is gone:
+# delete its line. A second function of the same name in a file is `name#2`.
+src/slot.rs 1073
+src/slot.rs::exec 329
+src/winslot.rs 995

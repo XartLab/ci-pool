@@ -1,0 +1,2 @@
+# Rows of docs/parity/*.md whose claims tools/parity-check.sh cannot find in the code today.
+# One '<file>|<first cell>' per line. The list only shrinks: fix the row, then delete its line.

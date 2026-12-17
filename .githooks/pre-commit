@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Enabled with: git config core.hooksPath .githooks
+# Refuses a commit whose added lines contain a private name (see tools/check-private.sh).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec bash tools/check-private.sh --staged

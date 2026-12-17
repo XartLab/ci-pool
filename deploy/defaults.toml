@@ -1,0 +1,563 @@
+# Built into ci-pool: every setting a config file does not mention takes its value from here.
+# A config only needs what a person has to decide (see deploy/template.toml).
+owners = []
+repos = []
+orgs = []
+serve_labels = ["self-hosted", "Linux", "X64", "docker", "dependabot"]
+implicit_labels = ["self-hosted", "Linux", "X64"]
+state_dir = ""
+# Pull requests from forks. true needs wsl.job_root and discovery = "scaleset": such a job runs as
+# its own user without sudo or Docker, in slots and caches of its own (docs/design.md).
+allow_forks = false
+public_repos = []
+public_events = ["push", "pull_request", "merge_group", "workflow_dispatch", "schedule"]
+# More places whose free space is looked at before a job starts. The drive Windows jobs
+# build on and the drive of the distro's disk image are looked at without being named.
+disk_watch = []
+
+[host]
+# 0 = work it out from the machine: 30% of host memory.
+mem_budget_mb = 0
+# 0 = no fixed count: memory and the cores each job was seen to use decide how many run.
+max_jobs = 0
+discovery = "scaleset"
+# The full path of gh when it is not on PATH (setup --gh PATH writes it). Empty: the gh on PATH.
+gh = ""
+# Runs nobody waits for are cancelled, in every repository: those of a pull request's older commits once
+# a newer commit has a run, and the waiting runs of a merged or closed pull request.
+cancel_replaced = true
+# With cancel_replaced, also the waiting push runs of the default branch once a newer push of the same
+# workflow has a run. false where every commit of the default branch needs its own result.
+cancel_replaced_pushes = true
+# A command line run when something starts or stops needing a person (attention.json); none: only the file says it.
+# What it should know arrives in environment variables (CI_POOL_ATTENTION_*): quote them in the script. It gets no other
+# variable of the pool's environment than PATH, SystemRoot, TEMP, TMP, USERPROFILE, COMSPEC, PATHEXT and the names listed here.
+# At most 6 calls a minute; the rest is one call that says "and N more" (CI_POOL_ATTENTION=more).
+on_attention = ""
+attention_env = []
+poll_active_ms = 3000
+poll_idle_ms = 5000
+poll_threads = 6
+jobs_refresh_secs = 60
+idle_kill_secs = 90
+kill_grace_secs = 60
+starve_secs = 600
+linger_secs = 3600
+free_floor_mb = 15000
+host_mem_floor_mb = 3000
+target_cap_mb = 12000
+learn_min_secs = 45
+strike_limit = 3
+strike_backoff_secs = 300
+strike_backoff_max_secs = 900
+infra_hold_secs = 30
+pin_domains = true
+
+[wsl]
+distro = "ci-pool"
+user = "runner"
+bin = "/opt/ci/bin/ci-pool"
+slice = "ci.slice"
+runner_group = 1
+name_prefix = "cp-"
+scale_set = "cp"
+slots_dir = "/var/ci/slots"
+cache_dir = "/var/ci/cache"
+runner_dir = "/opt/ci/runner/current"
+guest_config = "/etc/ci-pool/ci-pool.toml"
+hook = "/opt/ci/bin/hook-start.sh"
+mem_max_factor = 2.0
+tasks_max = 8192
+stop_secs = 15
+# Jobs see their runner here whatever slot they got. Empty turns the own view off.
+job_root = "/ci/w"
+# Where pull requests from forks run, and the prefix of the users they run as (one per slot,
+# created on first use).
+outside_dir = "/var/ci/outside"
+outside_user = "cp-out"
+
+[gc]
+max_used_mb = 40000
+resume_used_mb = 30000
+emergency_used_mb = 48000
+workspace_idle_days = 14
+diag_days = 3
+builder_keep_mb = 10000
+warm_hours = 6
+kill_used_mb = 56000
+keep_cache = ["uv", "uv-python", "tool"]
+
+[[class]]
+repo = "*"
+mem_mb = 1500
+mem_min_mb = 0
+threads = 2
+max_running = 4
+max_secs = 3600
+targets = 0
+big_l3 = false
+
+# Jobs see their runner at wsl.job_root (default /ci/w) whatever slot they got, and cannot reach
+# Docker. A job that starts containers asks for this class instead: runs-on: <scale_set>-docker
+
+[[class]]
+repo = "*"
+label = "docker"
+mem_mb = 2500
+mem_min_mb = 0
+threads = 2
+max_running = 2
+max_secs = 3600
+targets = 0
+big_l3 = false
+real_paths = true
+
+# Jobs that need Windows itself ask for this class: runs-on: <scale_set>-win
+# They run on the host, each inside a Windows job object that holds its memory limit.
+
+[[class]]
+repo = "*"
+label = "win"
+mem_mb = 3000
+mem_min_mb = 0
+threads = 2
+max_running = 2
+max_secs = 3600
+targets = 0
+big_l3 = false
+windows = true
+
+[[class]]
+repo = "*"
+label = "dependabot"
+mem_mb = 1500
+mem_min_mb = 800
+threads = 2
+max_running = 2
+max_secs = 1800
+targets = 0
+big_l3 = false
+
+# Jobs on Windows itself (`runs-on: cp-win`). Empty dir: <state_dir>/win; 0: sized from the machine.
+[win]
+dir = ""
+mem_budget_mb = 0
+
+# The merge queue lands pull requests labelled `label` after CI passed on the merged result.
+# enabled = false: `ci-pool queue` only reports what it would do.
+[queue]
+enabled = false
+label = "ready-to-merge"
+batch_max = 4
+# The fewest pull requests a batch is sized to when batch_sizing is not "fixed".
+batch_min = 1
+# How the next batch is sized: "fixed" (batch_max), "backlog" (the queue spread over the free checks) or "results" (also lowered after failures, raised after passes).
+batch_sizing = "fixed"
+# Seconds a batch that has not reached its size waits for more pull requests; 0: tested at once with what is ready.
+batch_max_wait_secs = 0
+# What is done with a failed batch: "bisect" (two halves), "multiway" (last one aside, the rest in as many parts as checks) or "one-by-one".
+split = "bisect"
+# batch_max_failure_resolution_attempts: not set = split until the culprit is alone; 0 = a failed batch is not split and all of it leaves; N = at most N rounds, then a part that still fails leaves.
+# How many batches are tested at the same time (a batch is built on top of the one ahead of it).
+max_parallel_checks = 1
+# Follow the runners the pool has free, never above max_parallel_checks (inside the supervisor; `ci-pool queue --write` alone has no pool to follow and uses max_parallel_checks).
+parallel_checks_follow_pool = false
+# "serial" (one line: every batch is tested on top of the one before it, what lands was tested together),
+# "parallel" (batches that share no scope are tested and landed apart; needs [queue.scopes.files] or `manual`) or
+# "isolated" (each on the base alone; needs [queue.scopes.files] or `manual`, and max_parallel_checks above 1).
+# In parallel and isolated mode batches with no scope in common land WITHOUT having been tested together:
+# each batch passed on the base it was built on, and a batch that shares a scope with one that landed is built
+# again, but two batches of different scopes are merged on trust that they do not affect each other.
+# `ci-pool queue --stats` counts those landings.
+mode = "serial"
+# A batch that passes also lands the batches under it in its own line, without waiting for their own test.
+# Only those: a batch above it that does not land with it counts for nothing. One under it that has not
+# finished is covered when it names no scope, or when the passes between it and the landing batch name
+# every scope it touches; one that failed is covered only by passes naming every scope it touches, and
+# with no scope information a failed batch stays failed.
+skip_intermediate_results = false
+# Fill a batch with pull requests that touch the same scope, else the same top directory.
+group_batches = false
+# How many batches may be tested at once in a scope (name or pattern); default_capacity for the others, 0: no limit.
+capacities = {}
+default_capacity = 0
+# Parts of a split start knowing which checks failed, and stop as soon as one fails again, once the
+# failure has had its `retries` (a failure that may still be run again is not a verdict). A part stopped early is not remembered as red.
+fail_first = false
+# Checks Fail First does not judge a part by.
+fail_first_skip = []
+# Seconds a batch may wait for its runs to finish, and for a workflow to pick it up; 0: no limit.
+timeout_secs = 3600
+no_ci_secs = 600
+poll_secs = 20
+# Seconds between looks at a repository with no queue open for branches an earlier run left; 0: only when a queue closes.
+sweep_secs = 3600
+requests_per_minute = 300
+skip_identical = true
+# Treat content CI already failed on as failed without a rerun. Only a red that is still red after `retries` is remembered: with `retries = 0` one flaky red is remembered and ejects.
+reuse_red = false
+# How many times a red or cancelled batch has its failed jobs run again before it is split or ejected (a timeout is never run again); 0: no rerun of red batches, so one flaky red ejects.
+retries = 0
+# What the queue shows on each pull request: a check run, labels, and one comment edited in place.
+show_state = true
+queued_label = "queued"
+# Kept while the batch is tested, also while it is split; empty: none.
+checking_label = ""
+dequeued_label = "dequeued"
+# all: a comment from the moment it is queued; outcomes: only when it merged or was taken out; none.
+status_comments = "all"
+# Needs a GitHub App token; with a personal token the queue says so once and keeps to its commit status.
+check_run = true
+# Comment commands (`@<bot_name> queue|dequeue|requeue|refresh|update|rebase|squash|backport|copy`)
+# on open pull requests of served repositories. Off: a comment is never read.
+commands = false
+# The name after the `@`; empty: the account the token belongs to.
+bot_name = ""
+# Who may run a command: none (no permission required), read, triage, write, maintain or admin. `command_permissions` below
+# names a different level (or `anyone`) per command.
+commands_permission = "write"
+# The author of a fork's pull request may run these on it without write access.
+fork_author_commands = ["update", "rebase", "squash", "refresh"]
+# The most writes (labels, updates, reviewers, dispatches, comments, reactions, refs) the commands and switches make in a minute on one repository; what is over waits for the next passes. The queue's own writes are outside this budget.
+writes_per_minute = 20
+# The same in an hour (GitHub allows 500 content-creating requests an hour).
+writes_per_hour = 400
+# Commands one person may have run in ten minutes on a repository; what is over is refused (one thumbs-down a window), not postponed.
+commands_per_ten_minutes = 10
+# The same for the author of a fork's pull request who has no write access.
+fork_author_commands_per_ten_minutes = 3
+# Let `copy` take a fork's pull request (its content goes on a branch of this repository with the bot's token). Off: refused.
+copy_fork_pull_requests = false
+# A comment with check boxes to queue (or requeue) a pull request, on every open pull request that carries the queue's label.
+# Whoever ticks a box is taken to have write access; a command set higher in command_permissions is never run by a box.
+queue_controls_comment = false
+# With queue_controls_comment: the same comment also on open pull requests that do not carry the label yet (at most 10 new ones in a pass). Off: the queue writes only to pull requests that carry its label.
+queue_controls_unlabelled = false
+# Per command, e.g. `{ backport = "maintain", refresh = "anyone" }`.
+command_permissions = {}
+# Fixed switches: one action on one event, all off. Labels added or removed when a pull request
+# enters the queue, leaves it without merging, or lands:
+enter_add = []
+enter_remove = []
+leave_add = []
+leave_remove = []
+land_add = []
+land_remove = []
+# Toggle once per event. Clearing labels also clears the queue label unless listed in add.
+enter_toggle = []
+leave_toggle = []
+land_toggle = []
+enter_remove_all = false
+leave_remove_all = false
+land_remove_all = false
+# Delete a pull request's head branch after the queue landed it.
+delete_head_after_landing = false
+# Comment on a pull request when it starts to conflict with its base; empty: none.
+comment_on_conflict = ""
+# Text accepts {{ author }}, number, title, body, base, head, labels, assignees and approvers.
+# Copy and backport also accept {{ destination_branch }}. Empty keeps the original text and attribution.
+copy_title = ""
+copy_body = ""
+backport_title = ""
+backport_body = ""
+# Ask these users and teams (`org/team`) for review when a pull request is opened.
+review_users = []
+review_teams = []
+# Add individual members of each team (team or org/team) to the review_users pool.
+review_member_teams = []
+# Sample this many people from the pool. Zero asks everyone. A login can carry a weight, e.g. user@2.
+review_random_count = 0
+# Enable review dismissal on a push. Select all (true), none (false) or a list of logins including {{ author }} per state.
+dismiss_stale_reviews = false
+dismiss_approvals = true
+dismiss_change_requests = true
+# Empty keeps the built-in message. The same variables as comment_on_conflict are available.
+dismiss_message = ""
+# content_changed keeps equivalent changes and current reviews. always dismisses every selected review on a push.
+dismiss_when = "content_changed"
+# A label `<prefix><branch>` (`backport-release/1.2`) backports a landed pull request to that branch; empty: off.
+backport_label_prefix = ""
+# A conflict with the target branch does not stop a backport: the files that conflict are left as the branch has them and named. Off: a conflicted backport is refused.
+backport_ignore_conflicts = false
+# Labels put on a backport pull request whose change did not apply fully.
+backport_label_conflicts = []
+# How a file both sides changed is settled: `theirs` takes the pull request's version, `ours` leaves the target's. Empty: a conflicted backport is refused.
+backport_merge_conflict_style = ""
+# A backport that a switch started also posts its result (the pull requests opened, the conflicts) as one comment on the source pull request.
+backport_report_mode = false
+# Assign the author to a pull request when it is opened.
+assign_author_on_open = false
+# Map opened, entered, left, landed, conflicts or new_commits to logins or people templates.
+# assign_users = { opened = ["{{ author }}"], landed = ["{{ merged_by }}"] }
+assign_users = {}
+unassign_users = {}
+# Turn a pull request into a draft when it starts to conflict with its base.
+draft_on_conflict = false
+# Each entry names a workflow. Optional ref defaults to the base. Inputs are text templates.
+# dispatch_on_landing = [{ workflow = "notify.yml", ref = "main", inputs = { pull = "{{ number }}" } }]
+dispatch_on_landing = []
+# Queue events sent out as they happen (docs/notifications.md); each empty: off. A failure is logged and never holds the queue.
+notify_url = ""          # POST the event as JSON
+notify_slack_url = ""    # a Slack incoming webhook: {"text": "..."}
+notify_command = ""      # run with the event's JSON on standard input, its name in CI_POOL_EVENT
+notify_events = []       # entered, started, ended, retried, split, landed, left, frozen, thawed, conflict, freeze_ended, holds_reset; empty: all
+# HOST:PORT of a DogStatsD server (a Datadog agent): the queue's numbers of the last day sent there every minute; empty: none.
+dogstatsd = ""
+# GitHub refusing to move the base branch: refusals asked again at once, then a wait that doubles up to the cap.
+refusal_grace = 0
+refusal_wait_secs = 60
+refusal_cap_secs = 1800
+# true: timeout_secs comes from this queue's own CI times (95th percentile plus half); no history, no limit.
+timeout_auto = false
+# The queue's branches are <prefix>build/<base> and <prefix>test/<base>.
+branch_prefix = "merge-queue/"
+# A checkbox in the comment of a pull request taken out puts the label back when ticked.
+requeue_checkbox = false
+# What lands: merge, squash, merge-batch, rebase or fast-forward (the last two: batch_max = 1). The
+# base branch is always moved to exactly the commit CI tested.
+merge_method = "merge"
+# true: the method is the first of merge, squash, rebase that the repository allows (merge_method is then not used).
+merge_method_from_repository = false
+# Rebase each pull request onto the base before merging it (needs batch_max = 1).
+update_method_rebase = false
+# The commits the queue writes; variables {title} {body} {number} {author} {co_authors}
+# {approved_by} {merged_by} {base} {batch}; {co_authors}, {approved_by}, {merged_by} are trailer lines,
+# always written last. Empty title: the method's own (merge: "Merge #{number} into {base}"; squash:
+# "{title} (#{number})" with the description and its other authors).
+commit_title = ""
+# true: with an empty commit_title, the title the repository's own setting for the method asks for.
+commit_title_from_repository = false
+commit_body_from_repository = false
+commit_body = ""
+# always: a batch under test is built again when the base moves by someone else's hand; never:
+# its runs go on (a red answer counts, a green one is built again before it lands).
+reset_on_external_merge = "always"
+# How many pull requests one pass writes on when a pause, a freeze or a restored file changes what
+# every queued one shows; the rest follow on the next passes (GitHub limits writes to about 80 a
+# minute for requests that create content, and one pull request takes up to four). At least 1.
+status_writes_per_pass = 5
+# Freezes and merge schedules (`[[queue.freeze]]`, `[[queue.schedule]]`): none by default. A freeze
+# holds back merging only; the queue goes on testing. `ci-pool queue holds` shows what is in force.
+freeze = []
+schedule = []
+# Which pull request goes first: up to 50 `[[queue.priority_rules]]` (name, priority = low|medium|high|1..10000, conditions label, author, title, files, allow_checks_interruption, which is accepted only on a rule that has a label condition); the first rule whose conditions hold decides, no match is medium. Taken by priority, then by the time they entered the queue. None by default.
+priority_rules = []
+# How many times the test of one batch may be stopped for pull requests of a higher priority (rules with allow_checks_interruption); after that it runs to its verdict and those go next, so a steady supply of them cannot starve it. 0: a test is never stopped.
+max_interruptions = 2
+# A chain of pull requests where each one's base is the branch of the one below (with `Depends-On: #n` in its description, or a stack GitHub keeps) is queued from its top one and landed bottom first.
+stacks = true
+# What the base branch's protection demands is asked to queue and to merge ("queue"); only to
+# merge ("merge"); not asked ("none").
+branch_protection_injection_mode = "queue"
+
+# Conflicts settled by rule. A pull request that conflicts with the base branch (or with one ahead of
+# it in a batch) is merged by the strategies below instead of being taken out, when every file that
+# really conflicts has one; one file left means nothing is done and its author is told which.
+# Each rule is one of: { auto = true, directories = ["/web"] }, { paths = ["dist/*.json"], strategy = "ours" },
+# { language = "python" }, { package_manager = "npm", directories = ["/"] }. The last rule that names a
+# file wins, `auto` loses to any other rule. Strategies: manual, ours, theirs, union, text, markdown,
+# lockfile, manifest, python, github-actions. Empty: nothing is settled.
+conflict_resolvers = []
+# More rules for one repository (`"owner/name" = [ ... ]`), after the ones above; an empty list there ignores them.
+repo_conflict_resolvers = {}
+# Also merge the base branch into the pull requests that carry the queue's label and that GitHub says
+# conflict, when every conflicting file is settled, and push the merge commit (never into a fork, a
+# draft, Dependabot or Renovate, the base or default branch, or a branch protection or a ruleset
+# applies to, or one whose protection cannot be read). Only labelled pull requests are looked at.
+conflict_push = false
+# At most this many pull requests are worked on in one pass, oldest label first, and at most this
+# many merge commits are pushed in an hour (each starts a CI run); a pull request whose last pushed
+# merge has not been tested yet waits for it.
+conflict_push_per_pass = 3
+conflict_push_per_hour = 12
+# At most this many merge commits are pushed into the branch of one pull request in an hour, and in a
+# day: a base branch that moves every minute would otherwise make the same few pull requests take every
+# push. A pull request at its bound waits (and is told why, once); the pull requests are taken in turn,
+# the one tried longest ago first.
+conflict_push_per_pr_per_hour = 2
+conflict_push_per_pr_per_day = 6
+# The requests to GitHub the conflict passes may send in one pass (about a minute), reading the
+# labelled pull requests included. A pull request is started only while fewer were sent; the rest
+# waits for the next pass, in order. At least one is started in every pass.
+conflict_requests_per_pass = 400
+# The seconds the settling of files may take in one pass (about a minute), batches and pushes
+# together. A pull request is started only while less was used; the rest waits for the next pass. The
+# files of one pull request are left once they have taken this long in all, and one file is never
+# allowed more than five seconds. Waiting for GitHub is not counted.
+conflict_seconds_per_pass = 20
+# merge: a merge commit settles it. rebase: no rule is in force (pull requests here are rebased).
+conflict_update_method = "merge"
+# A pull request with this label is left alone; empty: no such label.
+conflict_skip_label = "no-conflict-resolution"
+# More files than this changed on both sides, or one of them larger than this many bytes: not settled, left to its author.
+# The bytes are at most 4194304 (4 MiB, the most the queue reads of one version of a file): more is refused by `config validate`.
+conflict_max_files = 50
+conflict_max_bytes = 1048576
+# What a pull request has to meet besides the label: `[queue.enter]` to enter the queue,
+# `[queue.land]` to land (checks are then read on the tested result). All of it asked nothing
+# by default: the label is the only entry condition.
+[queue.enter]
+labels = []
+blocking_labels = []
+approvals = 0
+approvals_survive_pushes = false
+no_changes_requested = false
+checks = []
+bases = []
+authors = []
+exclude_authors = []
+paths = []
+exclude_paths = []
+min_age_secs = 0
+min_idle_secs = 0
+heads = []
+numbers = []
+milestones = []
+assignees = []
+no_forks = false
+not_locked = false
+no_review_requested = false
+max_files = 0
+max_added_lines = 0
+max_deleted_lines = 0
+max_changed_lines = 0
+min_files = 0
+min_added_lines = 0
+min_deleted_lines = 0
+min_changed_lines = 0
+no_fixup_commits = false
+# `commit_message_regex` is not written: no pattern.
+deployments = []
+# `commit_author_regex`, `commit_author_email_regex`, `commit_committer_regex` and `commit_committer_email_regex` are not written: no pattern.
+
+[queue.land]
+labels = []
+blocking_labels = []
+approvals = 0
+approvals_survive_pushes = false
+no_changes_requested = false
+checks = []
+bases = []
+authors = []
+exclude_authors = []
+paths = []
+exclude_paths = []
+min_age_secs = 0
+min_idle_secs = 0
+heads = []
+numbers = []
+milestones = []
+assignees = []
+no_forks = false
+not_locked = false
+no_review_requested = false
+max_files = 0
+max_added_lines = 0
+max_deleted_lines = 0
+max_changed_lines = 0
+min_files = 0
+min_added_lines = 0
+min_deleted_lines = 0
+min_changed_lines = 0
+no_fixup_commits = false
+# `commit_message_regex` is not written: no pattern.
+deployments = []
+# `commit_author_regex`, `commit_author_email_regex`, `commit_committer_regex` and `commit_committer_email_regex` are not written: no pattern.
+
+# Merge protections: switches with a fixed meaning, reported on every open pull request as one check
+# run and one comment. Off or 0: not asked. `together` lists tables with `when_touched` and `also_touched` globs.
+# `title_regex` is not written: no pattern.
+[queue.protections]
+merge_after = false
+title_min_length = 0
+body_min_length = 0
+together = []
+auto_queue = false
+# check-runs: a check run on the head commit; deployments: a deployment status.
+reporting_method = "check-runs"
+post_comment = false
+
+# Scopes: names for the areas of a repository a pull request touches. Declare them by file pattern:
+#   [queue.scopes.files.frontend]
+#   include = ["web/**/*.{js,ts}"]
+#   exclude = ["web/generated/**"]
+# `files` is left out here because a missing key and an empty one differ: with `[queue.scopes.files]`
+# present and empty, pull requests are batched by the directories they change. With nothing declared
+# the queue works as it did without scopes. `mode = "parallel"` and `"isolated"` need `files` or `manual`.
+[queue.scopes]
+enabled = true           # false turns scopes off, whatever else is set
+manual = false           # also expect scopes CI uploads (manual_file, manual_check); the queue waits for them
+manual_app_id = 0        # the GitHub App whose check run is trusted as an upload; needed when `manual` has no `files`
+manual_wait_secs = 1800    # how long a pull request waits for its upload before it counts as touching everything
+manual_file = ".ci-pool/scopes.json"   # in the head commit: {"scopes": [...], "all_scopes": false}
+manual_check = "ci-pool scopes"        # a check run on the head commit whose summary is that JSON
+merge_queue_scope = "merge-queue"      # the scope a build of a queue batch has; a pull request cannot carry it
+outside_scope = "other"  # given to a pull request that changes a file no pattern matches; empty: none
+# Tell CI about each batch (pull requests, scopes, base) as a git note on its test commit, `refs/notes/<this>/<base branch>`.
+# Empty: do not. `ci-pool queue-info` and docs/scopes.md show how a job reads it.
+notes_ref = ""
+
+[queue.scopes.barrier_files]   # a pull request that changes one of these affects every scope
+include = []
+exclude = []
+
+# One sentence from a model for a failure no rule knows, in the pull request comment and in
+# `ci-pool why`. Off until `repos` lists a repository: the end of that repository's failed
+# logs is sent to `url` (credentials are cut out first; names and code in the log are not).
+# The model may also name one of the pool's tools to run first (doctor, clean, report, enter):
+# it picks from that list, and the command shown is written by the pool. `doctor` and `clean`
+# only read, so the pool runs the one named and adds what it found: in `ci-pool why`, and in the
+# comment of a private repository (the lines name places on this machine). With `next = false`
+# the model is asked for the sentence and who has to act only, and names no tool: for a model
+# that describes a failure well and picks tools badly.
+# The rules still decide everything the pool does.
+[explain]
+url = ""            # an OpenAI-compatible address, e.g. http://127.0.0.1:3425/v1/chat/completions
+model = ""
+repos = []
+key_env = ""        # the name of an environment variable holding a key, if the address wants one
+timeout_secs = 15
+next = true         # also ask the model which of the pool's tools to run first
+
+# Test results: JUnit files a job leaves in its checkout (no workflow change). The pool keeps
+# each test's history, judges it healthy, flaky, broken or dormant, and when a failed job's red
+# tests are all quarantined or known flaky it says so and runs the job again once.
+[tests]
+branches = []                  # besides each repository's default branch
+quarantine = []                # "owner/name::test name" ("*::test name": every repository)
+skip = []                      # tests that should not run, written the same way; a red one is excused and named so the test step can leave it out
+rerun_flaky = true             # run a job again whose red tests are all quarantined or known flaky
+rerun_budget_mins = 240        # job minutes per repository and day for those reruns, at most 100000; 0 with rerun_budget_percent = 0 is no budget: no reruns
+auto_quarantine = true         # tests judged flaky count as quarantined
+quarantine_broken = false      # tests judged broken count as quarantined too
+unquarantine_when_healthy = false  # remove a quarantine entry once its test is healthy again
+mass_red = 20                  # this many tests turning red in one run: the run is broken, not them
+pending_bytes = 1048576        # job results that may wait for GitHub to name their run's branch; past it pull requests' go first
+off = []                       # repositories (owner/name) with no reruns for tests, no check run `ci-pool tests`, no notify and no call-out in the pull request comment (implies prevent_off)
+prevent_off = []               # "owner/name" repositories whose pull requests get no call-out for a new test that passed and failed on one commit
+rerun_attempts = 1             # reruns of one failed run for tests (the whole job), 1 to 20; the budget stops them sooner
+rerun_new = 0                  # extra runs of green PR jobs reporting new or changed tests per head and job, 0 to 5
+rerun_budget_percent = 0       # also cap a day's reruns at this percent of the repository's typical job time (0: only rerun_budget_mins)
+rerun_default_branch = true    # rerun runs of the default branch (and [tests] branches)
+rerun_queue_branch = true      # rerun runs of the merge queue's test branch
+rerun_pull_requests = true     # rerun runs of pull requests
+rerun_new_tests = true         # a failed run whose red tests are new is run again: red then green on one commit is flaky
+rerun_changed_tests = true     # pull requests: a red test whose file the pull request changes counts as new
+rerun_quarantined = false      # a run that failed only on quarantined tests is run again
+no_rerun_jobs = []             # "owner/name::job name" ("*::job name": every repository): never rerun
+no_rerun_tests = []            # "owner/name::test name" ("*::test name"): a run with this red test is never rerun
+result_paths = []              # globs (* and **) of test result files or folders besides the ones the pool finds by itself; at most 16
+notify_url = ""                # http(s) address that gets one JSON POST per change of a test's state; empty: none
+seen_per_repo = 50000          # entries (a test as one job of one branch ran it, 16 bytes) of the table of known tests for each repository; past it the rest are unknown, never new; 1000 to 1000000
+
+[env]
+CARGO_PROFILE_DEV_DEBUG = "0"
+CARGO_PROFILE_TEST_DEBUG = "0"
+
+# New versions of ci-pool itself. `ci-pool update` installs the newest release; with auto = true
+# the supervisor looks once a day and installs it: the running supervisor finishes its jobs and the new
+# version is tried and kept when it proves good (the old one stays under versions\, and
+# `ci-pool update --rollback` goes back to it).
+[update]
+auto = false
+repo = ""           # owner/name whose releases are read; empty: the project's own

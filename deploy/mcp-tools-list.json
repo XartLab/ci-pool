@@ -1,0 +1,287 @@
+{
+ "id": 1,
+ "jsonrpc": "2.0",
+ "result": {
+  "tools": [
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "What the supervisor last wrote to status.json: its running jobs, slots, memory, what waits and why (`why`), the job sizes learned so far (`sizes`), memory held against the budget (`memory`), free space per drive against its floor (`disks`), the merge queues (`merge_queue`), the last 24 hours (`day`), the parts that failed and were contained (`parts`), a token GitHub refuses (`token_rejected`), a config that does not reload (`reload`) and, first of all, what needs a person now (`attention`: key, since, message, fix; read from attention.json, `attention_written` says when). Same data as `ci-pool status`. Reads files only.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "status"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "Which organizations and repositories the pool would serve right now (those whose workflows name the pool in runs-on), which of them are public, and how many GitHub API calls finding out took. Same as `ci-pool discover`.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "discover"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "Walks the whole chain (config, guest binary, GitHub token and scale sets, memory, disk, runner versions, merge queue, supervisor) and returns every check with level PASS, WARN or FAIL and, for the others, the fix. Same as `ci-pool doctor`.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "doctor"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "Where CI time goes, per repository, workflow and step, from GitHub's job records: findings with seconds per job, minutes wasted per week and the fix, plus what needs a person. Same as `ci-pool report`; never posts the health issue.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {
+      "runs": {
+       "default": 30,
+       "description": "How many of the latest completed workflow runs of each repository to read.",
+       "maximum": 100,
+       "minimum": 1,
+       "type": "integer"
+      }
+     },
+     "type": "object"
+    },
+    "name": "report"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "What the merge queue would do right now, one entry per queue with work, in the words of `ci-pool queue --once`. Changes nothing on GitHub and writes no state.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "queue_plan"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "The merge queue's numbers over the last days from local logs, including command attempts by kind and trigger, merged rate, queue time and its breakdown, CI runs and runtime, exits by reason, CI failure rate, bisections, reruns, queue size, batch size and per-day trend. Same as `ci-pool queue --stats --json`.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {
+      "days": {
+       "default": 7,
+       "description": "How many days back.",
+       "maximum": 90,
+       "minimum": 1,
+       "type": "integer"
+      }
+     },
+     "type": "object"
+    },
+    "name": "queue_stats"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "Test results the pool keeps from JUnit files in job checkouts: which tests are flaky, broken or dormant (default flaky and broken) with their failure counts and confidence, and the quarantine entry that covers each. With `test`, one test's history instead: failure rate over the kept records with its 95% interval, first and last seen, its jobs, its health per branch. Same as `ci-pool tests --json` and `ci-pool tests show`; reads files on this machine only.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {
+      "active": {
+       "description": "Only tests that are neither quarantined nor skipped.",
+       "type": "boolean"
+      },
+      "branch": {
+       "type": "string"
+      },
+      "days": {
+       "maximum": 3650,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "impact": {
+       "description": "How much the test's failures cost CI.",
+       "enum": [
+        "low",
+        "medium",
+        "high",
+        "unknown"
+       ],
+       "type": "string"
+      },
+      "job": {
+       "type": "string"
+      },
+      "lines": {
+       "maximum": 1000,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "quarantined": {
+       "description": "Only tests that are quarantined.",
+       "type": "boolean"
+      },
+      "repo": {
+       "description": "owner/name",
+       "type": "string"
+      },
+      "state": {
+       "description": "flaky, broken, dormant, healthy or all; comma separated. Default flaky,broken.",
+       "type": "string"
+      },
+      "test": {
+       "description": "A test's name (exact or a part): its history.",
+       "type": "string"
+      },
+      "view": {
+       "description": "prompt: for `test`, text for an agent to fix it (failures, health, where it runs, the fix may not delete or skip it); settings: effective test settings and rerun budget used, as in `ci-pool tests settings`; log: the last `lines` changes of tests' states; trend: states per day over `days` days (0: all kept) and the pull requests an excuse unblocked.",
+       "enum": [
+        "log",
+        "trend",
+        "prompt",
+        "settings"
+       ],
+       "type": "string"
+      },
+      "workflow": {
+       "description": "The workflow file, e.g. ci.yml.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "name": "tests"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "Everything this install keeps (state files on this machine, jobs on Windows, the distro, scale sets on GitHub) and what is left over. Same as `ci-pool clean` without --apply: nothing is deleted.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "clean_list"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "What stops the merge queue: pauses, freezes (written in the config and made by `ci-pool queue freeze`) with whether each is in force now, the merge schedules, and the latest changes with their reasons. Same as `ci-pool queue holds --json`; reads files on this machine only.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "queue_holds"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "The merge queues as they stand, from the files the queue keeps on this machine: per queue the batch under test (members, how long it has run, attempt, estimate), every pull request waiting with its position, what it waits for, how long it has been queued and its estimated time to merge, and the average a batch takes that the estimate comes from. Only queues with something in them; `empty` when none has. Same as `ci-pool queue status --json`; reads files only.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {
+      "branch": {
+       "description": "Only queues landing on this base branch.",
+       "type": "string"
+      },
+      "repo": {
+       "description": "owner/name: only this repository.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "name": "queue_status"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "What `ci-pool setup` would do on this machine, step by step, and changes nothing: each step is done, todo, blocked or skipped, a blocked one carries the command that fixes it and who runs it (an agent or the person). Same as `ci-pool setup --plan --json`.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {},
+     "type": "object"
+    },
+    "name": "setup_plan"
+   },
+   {
+    "annotations": {
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true,
+     "readOnlyHint": true
+    },
+    "description": "One pull request in the merge queue: where it stands now (null when it is not in the queue) and its history from the queue's event log (entered, batches started and ended, reruns, splits, merged or left with the reason), per queue that knows it. Same as `ci-pool queue show <pr> --json`; reads files only.",
+    "inputSchema": {
+     "additionalProperties": false,
+     "properties": {
+      "pr": {
+       "description": "The pull request's number.",
+       "minimum": 1,
+       "type": "integer"
+      },
+      "repo": {
+       "description": "owner/name, when the number is known in several repositories.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "pr"
+     ],
+     "type": "object"
+    },
+    "name": "queue_show"
+   }
+  ]
+ }
+}

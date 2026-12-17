@@ -1,0 +1,24 @@
+# Module edges that go against the direction of the parts, as of today. One `from -> to` per line.
+# The parts and the direction are in tests/layering/layering.rs (fn parts); docs/design.md,
+# "Keeping the parts apart", says why. This list only shrinks: fix the use, then delete its line.
+# A listed edge that no longer exists fails `cargo test` until its line is removed; a new one fails.
+#
+# The command line (`cli`, `cmd`) is part `main`, the top: a handler that takes the type its
+# subcommand parses into points up at it (`-> cli`, `-> cmd`). Handlers that take plain values
+# remove these edges, and the part in `cmd/` builds the values.
+bench -> cmd
+config -> confcheck
+config -> quarantine
+diagnose -> settings
+explain -> settings
+mcp -> cmd
+note -> settings
+setup -> cli
+simulate -> gh
+simulate -> settings
+simulate -> supervisor
+slot -> cmd
+supervisor -> cli
+supervisor -> cmd
+winslot -> cli
+winslot -> cmd

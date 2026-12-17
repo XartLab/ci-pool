@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "ready": false,
+  "up_to_date": false,
+  "blocked_by": "person",
+  "choices": [
+    {
+      "what": "elevated",
+      "value": "yes",
+      "why": "this shell is elevated"
+    },
+    {
+      "what": "home",
+      "value": "E:/ci-pool/ci-pool.toml",
+      "why": "E: has the most free space (292 GB) of the drives that are not the system drive (C:); the image and the caches grow, so they stay off the system drive"
+    },
+    {
+      "what": "distro",
+      "value": "ci-pool",
+      "why": "a new install: the neutral name ci-pool"
+    },
+    {
+      "what": "image-directory",
+      "value": "E:/ci-pool/distro/ci-pool",
+      "why": "beside the pool's state, on the drive of the install (E)"
+    }
+  ],
+  "steps": [
+    {
+      "id": "gh",
+      "state": "blocked",
+      "detail": "gh has no login (You are not logged into any GitHub hosts)",
+      "fix": "gh auth login --web --scopes 'repo,workflow'",
+      "who": "person",
+      "note": "it opens a browser page the person confirms"
+    },
+    {
+      "id": "wsl",
+      "state": "done",
+      "detail": "WSL answers",
+      "fix": null,
+      "who": null
+    },
+    {
+      "id": "installer",
+      "state": "done",
+      "detail": "no other account's install is in the way",
+      "fix": null,
+      "who": null
+    },
+    {
+      "id": "space",
+      "state": "done",
+      "detail": "E: has 300000 MB free, 20480 MB wanted",
+      "fix": null,
+      "who": null
+    },
+    {
+      "id": "owners",
+      "state": "done",
+      "detail": "a new config is written; gh must be logged in for it to name an owner",
+      "fix": null,
+      "who": null
+    },
+    {
+      "id": "config",
+      "state": "todo",
+      "detail": "writes E:/ci-pool/ci-pool.toml (serves )",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "binary",
+      "state": "todo",
+      "detail": "copies this program to E:/ci-pool/ci-pool.exe",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "distro",
+      "state": "todo",
+      "detail": "imports Rocky Linux 10.3 (build 20261112.0, WSL base image) (146 MB from dl.rockylinux.org, checked against its published SHA-256) as ci-pool, image in E:/ci-pool/distro/ci-pool",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "guest-binary",
+      "state": "todo",
+      "detail": "after distro",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "volume",
+      "state": "todo",
+      "detail": "after distro",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "runner-package",
+      "state": "todo",
+      "detail": "after volume",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "windows-runner-package",
+      "state": "todo",
+      "detail": "downloads GitHub's Windows runner package (jobs in the distro do not need it)",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "guest-setup",
+      "state": "todo",
+      "detail": "after runner-package",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "guest-config",
+      "state": "todo",
+      "detail": "after guest-setup",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "service",
+      "state": "todo",
+      "detail": "registers the task ci-pool to start with the machine and starts it",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    },
+    {
+      "id": "launcher",
+      "state": "done",
+      "detail": "version runs, under the launcher",
+      "fix": null,
+      "who": null
+    },
+    {
+      "id": "proof",
+      "state": "todo",
+      "detail": "runs a stand-in job through the distro slot, one through the Windows slot when its runner package is there, and one registration with GitHub",
+      "fix": "& '/prog/ci-pool.exe' setup",
+      "who": "agent"
+    }
+  ]
+}

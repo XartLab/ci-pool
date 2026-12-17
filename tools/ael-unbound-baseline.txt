@@ -1,0 +1,3 @@
+# Source files that no `impl.glob` in .ael/system.k matches today, so `ael check` does not look at
+# them. One path per line. A new file must be bound to a component in .ael/system.k; this list only
+# shrinks: bind the file, then delete its line.

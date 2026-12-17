@@ -1,0 +1,18 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run npx jest --ci
+2026-03-04T10:11:12.2604560Z npx jest --ci
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z PASS src/lib/format.test.ts
+2026-03-04T10:11:12.6714560Z FAIL src/components/Header.test.tsx
+2026-03-04T10:11:12.8084560Z   ● Header > renders the title
+2026-03-04T10:11:12.9454560Z     expect(received).toMatchSnapshot()
+2026-03-04T10:11:13.0824560Z     Snapshot name: `Header renders the title 1`
+2026-03-04T10:11:13.2194560Z     - Snapshot  - 1
+2026-03-04T10:11:13.3564560Z     + Received  + 1
+2026-03-04T10:11:13.4934560Z     -   <h1 class="title">Dashboard</h1>
+2026-03-04T10:11:13.6304560Z     +   <h1 class="title title--wide">Dashboard</h1>
+2026-03-04T10:11:13.7674560Z       at Object.<anonymous> (src/components/Header.test.tsx:12:23)
+2026-03-04T10:11:13.9044560Z  > 1 snapshot failed.
+2026-03-04T10:11:14.0414560Z Snapshot Summary
+2026-03-04T10:11:14.1784560Z  > 1 snapshot failed from 1 test suite. Inspect your code changes or run `npx jest -u` to update them.
+2026-03-04T10:11:14.3154560Z Test Suites: 1 failed, 6 passed, 7 total
+2026-03-04T10:11:14.4524560Z ##[error]Process completed with exit code 1.

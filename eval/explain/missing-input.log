@@ -1,0 +1,5 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run acme/upload-release@v2
+2026-03-04T10:11:12.2604560Z with:
+2026-03-04T10:11:12.3974560Z   channel: stable
+2026-03-04T10:11:12.5344560Z ##[endgroup]
+2026-03-04T10:11:12.6714560Z ##[error]Input required and not supplied: api-key

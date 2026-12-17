@@ -1,0 +1,13 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run npm run lint
+2026-03-04T10:11:12.2604560Z npm run lint
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z > web@2.4.0 lint
+2026-03-04T10:11:12.6714560Z > eslint src --max-warnings 0
+2026-03-04T10:11:12.8084560Z 
+2026-03-04T10:11:12.9454560Z /home/runner/work/web/web/src/api/client.js
+2026-03-04T10:11:13.0824560Z   14:7   error  'retries' is assigned a value but never used  no-unused-vars
+2026-03-04T10:11:13.2194560Z   52:18  error  'fetchAll' is not defined                     no-undef
+2026-03-04T10:11:13.3564560Z 
+2026-03-04T10:11:13.4934560Z ✖ 2 problems (2 errors, 0 warnings)
+2026-03-04T10:11:13.6304560Z 
+2026-03-04T10:11:13.7674560Z ##[error]Process completed with exit code 1.

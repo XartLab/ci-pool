@@ -1,0 +1,10 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run sudo apt-get update
+2026-03-04T10:11:12.2604560Z sudo apt-get update
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z Err:1 http://archive.ubuntu.com/ubuntu noble InRelease
+2026-03-04T10:11:12.6714560Z   Temporary failure resolving 'archive.ubuntu.com'
+2026-03-04T10:11:12.8084560Z Err:2 http://security.ubuntu.com/ubuntu noble-security InRelease
+2026-03-04T10:11:12.9454560Z   Temporary failure resolving 'security.ubuntu.com'
+2026-03-04T10:11:13.0824560Z Reading package lists...
+2026-03-04T10:11:13.2194560Z E: Some index files could not be downloaded. They have been ignored, or old ones used instead.
+2026-03-04T10:11:13.3564560Z ##[error]Process completed with exit code 100.

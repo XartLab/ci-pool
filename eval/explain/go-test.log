@@ -1,0 +1,12 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run go test ./...
+2026-03-04T10:11:12.2604560Z go test ./...
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z ok  	acme/cfg	0.104s
+2026-03-04T10:11:12.6714560Z --- FAIL: TestParseDuration (0.00s)
+2026-03-04T10:11:12.8084560Z     duration_test.go:31: ParseDuration("1h30m") = 1h0m0s, want 1h30m0s
+2026-03-04T10:11:12.9454560Z FAIL
+2026-03-04T10:11:13.0824560Z FAIL	acme/timeutil	0.012s
+2026-03-04T10:11:13.2194560Z ok  	acme/store	0.488s
+2026-03-04T10:11:13.3564560Z FAIL
+2026-03-04T10:11:13.4934560Z ##[error]Process completed with exit code 1.
+2026-03-04T10:11:13.6304560Z Post job cleanup.

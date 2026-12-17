@@ -1,0 +1,2508 @@
+{
+  "$defs": {
+    "BatchSizing": {
+      "enum": [
+        "fixed",
+        "backlog",
+        "results"
+      ],
+      "type": "string"
+    },
+    "CheckSpec": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/PinnedCheck"
+        }
+      ],
+      "description": "A required check: its name, or its name and the id of the GitHub App that must report it\n(`{ name = \"ci\", app_id = 15368 }`). A name alone is satisfied by any reporter, except that\non a pull request from a fork a check the fork's own workflow reported does not count."
+    },
+    "Class": {
+      "additionalProperties": false,
+      "properties": {
+        "big_l3": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max_running": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mem_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mem_min_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "real_paths": {
+          "default": false,
+          "description": "Jobs of this class keep the real per-slot path and the Docker socket. For jobs that\nstart containers with directories mounted from the workspace.",
+          "type": "boolean"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "targets": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "threads": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "windows": {
+          "default": false,
+          "description": "Jobs of this class run on Windows itself, not in the distro (`winslot.rs`).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "type": "object"
+    },
+    "Days": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "Days of the week, written once or as a list: `\"Mon-Fri\"`, `[\"Mon-Wed\", \"Sat\"]`. A range that\nends before it starts wraps the weekend (`\"Fri-Mon\"`)."
+    },
+    "DismissWhen": {
+      "enum": [
+        "content_changed",
+        "always"
+      ],
+      "type": "string"
+    },
+    "Dispatch": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/Workflow"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "Explain": {
+      "additionalProperties": false,
+      "description": "A model's sentence for failures no rule knows. Off until `repos` names a repository: the\nend of a failed job's log leaves the machine for wherever `url` leads.",
+      "properties": {
+        "key_env": {
+          "default": "",
+          "description": "The name of an environment variable holding the key, when the address wants one.",
+          "type": "string"
+        },
+        "model": {
+          "default": "",
+          "type": "string"
+        },
+        "next": {
+          "default": true,
+          "description": "Whether the model is also asked which of the pool's tools to run first. Switch it off for\na model that describes a failure well and picks tools badly: it is then asked for the\nsentence and who has to act only, and a tool it names anyway is not believed.",
+          "type": "boolean"
+        },
+        "repos": {
+          "default": [],
+          "description": "The repositories whose failures may be sent, as owner/name.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "timeout_secs": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "url": {
+          "default": "",
+          "description": "An OpenAI-compatible chat completions address, e.g. a gateway on this machine.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Freeze": {
+      "additionalProperties": false,
+      "description": "`[[queue.freeze]]`: from `starts` to `ends` the pull requests it is about are tested as usual\nbut not merged, except those that meet `except`. The pull requests it is about are those that\nmeet every given field of `base`, `labels`, `without_labels`, `authors` and `without_authors`\n(none given: all of them). Freezes can also be made with `ci-pool queue freeze create`; this\nis the same thing written in the config. `ends` is not part of the freeze: at that minute it is\nover.",
+      "properties": {
+        "authors": {
+          "description": "Hold back only pull requests by these authors.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "base": {
+          "description": "The base branches it holds back, as globs (`main`, `release/*`).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "ends": {
+          "description": "When it ends (that minute is no longer frozen). Left out: it lasts until the entry is removed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "except": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Select"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A pull request that meets every given field of this goes through the freeze (`labels = [\"hotfix\"]`)."
+        },
+        "labels": {
+          "description": "Hold back only pull requests that carry one of these labels.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Names the freeze wherever the queue says it is holding something back. Required.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repos": {
+          "description": "The repositories (`owner/name`) it holds back. Left out: every repository of the queue.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "starts": {
+          "description": "When it begins, read in `timezone` (`2026-12-24T18:00:00`). Left out: it has begun.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timezone": {
+          "description": "The time zone `starts` and `ends` are read in: `UTC` (the default), a fixed offset such as\n`+05:30`, or any name of the IANA time zone database (`Europe/Paris`, `Africa/Cairo`, ...;\n`ci-pool queue zones` lists them).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "without_authors": {
+          "description": "Do not hold back pull requests by these authors.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "without_labels": {
+          "description": "Do not hold back pull requests that carry any of these labels.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Gc": {
+      "additionalProperties": false,
+      "properties": {
+        "builder_keep_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "diag_days": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "emergency_used_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keep_cache": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kill_used_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_used_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "resume_used_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "warm_hours": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workspace_idle_days": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Host": {
+      "additionalProperties": false,
+      "properties": {
+        "attention_env": {
+          "default": [],
+          "description": "Names of environment variables, besides the ones listed at `on_attention`, that command inherits\n(a proxy setting, a mail server). Nothing is inherited by being left out of this list.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cancel_replaced": {
+          "default": true,
+          "description": "Cancel the runs nobody waits for: those of a pull request's older commits when a newer\ncommit has a run, and the waiting runs of a merged or closed pull request.",
+          "type": "boolean"
+        },
+        "cancel_replaced_pushes": {
+          "default": true,
+          "description": "With `cancel_replaced`, also cancel the waiting push runs of the default branch once a\nnewer push of the same workflow has a run. Off where every commit of the default branch\nneeds its own result.",
+          "type": "boolean"
+        },
+        "discovery": {
+          "default": "poll",
+          "description": "\"poll\" lists workflow runs over REST; \"scaleset\" has GitHub push jobs over a long poll.",
+          "type": "string"
+        },
+        "free_floor_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "gh": {
+          "default": "",
+          "description": "The full path of `gh`, when it is not on `PATH` (a `gh` that setup unpacked itself). Empty: the one on `PATH`.",
+          "type": "string"
+        },
+        "host_mem_floor_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "idle_kill_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "infra_hold_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "jobs_refresh_secs": {
+          "description": "The jobs read of a run stay as they are while the run's record does not change (a changed\nrecord is asked about at once, and so is one read less than 2 seconds after its update,\nthe resolution of that time); for a run that is not completed they are asked for anyway\nafter this long (some runs up to half as long again, so that they do not all fall due at\nonce), in case a job queued without the record changing. A completed run is not asked\nabout again.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kill_grace_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "learn_min_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "linger_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_jobs": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mem_budget_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "on_attention": {
+          "default": "",
+          "description": "A command line, run through `cmd /C` for each entry that appears in or clears from\n`attention.json` (what needs a person), with at most 30 seconds. It reads `CI_POOL_ATTENTION`\n(`appeared` or `cleared`), `CI_POOL_ATTENTION_KEY`, `_MESSAGE`, `_FIX` and `_SINCE` from its\nenvironment, with what `cmd` reads as syntax (`& | < > ^ % ! \"` and parentheses) replaced; the values\narrive in environment variables, so quote them in the script (`echo \"%CI_POOL_ATTENTION_MESSAGE%\"`).\nThe command's environment is the `CI_POOL_ATTENTION_*` ones and `PATH`, `SystemRoot`, `TEMP`, `TMP`,\n`USERPROFILE`, `COMSPEC`, `PATHEXT`, and the names listed in `attention_env`; nothing else of the\npool's environment reaches it (so no credential does, whatever it is called). At most 6 calls are made in a minute: what\ncomes beyond is one call with `CI_POOL_ATTENTION=more` that says how many. A command still running after the\n30 seconds is ended with everything it started. Empty: no command is run; the file and the overview say it all the same.",
+          "type": "string"
+        },
+        "pin_domains": {
+          "type": "boolean"
+        },
+        "poll_active_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "poll_idle_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "poll_threads": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "starve_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "strike_backoff_max_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "strike_backoff_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "strike_limit": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "target_cap_mb": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "InjectionMode": {
+      "description": "Which branch protection conditions the queue asks of a pull request, and when.",
+      "oneOf": [
+        {
+          "const": "queue",
+          "description": "What the base branch's protection and rulesets demand is asked to queue and to merge.",
+          "type": "string"
+        },
+        {
+          "const": "merge",
+          "description": "Asked only to merge: a pull request may enter the queue before it has its review.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "Not asked at all (for a queue that lands with an account the protection lets through).",
+          "type": "string"
+        }
+      ]
+    },
+    "MergeMethod": {
+      "description": "What lands on the base branch. Whatever the method, the base branch is moved to exactly the\ncommit CI tested on the test branch.",
+      "enum": [
+        "merge",
+        "squash",
+        "rebase",
+        "fast-forward",
+        "merge-batch"
+      ],
+      "type": "string"
+    },
+    "Mode": {
+      "enum": [
+        "serial",
+        "parallel",
+        "isolated"
+      ],
+      "type": "string"
+    },
+    "NotifyEvent": {
+      "enum": [
+        "entered",
+        "started",
+        "ended",
+        "retried",
+        "flaky",
+        "split",
+        "stopped_early",
+        "combined",
+        "landed",
+        "left",
+        "frozen",
+        "thawed",
+        "conflict",
+        "freeze_ended",
+        "holds_reset"
+      ],
+      "type": "string"
+    },
+    "PathsTogether": {
+      "additionalProperties": false,
+      "description": "\"A change under `when_touched` must come with a change under `also_touched`\" (a changelog\nentry with source changes, a test with a fix).",
+      "properties": {
+        "also_touched": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "when_touched": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Patterns": {
+      "additionalProperties": false,
+      "description": "Glob patterns that select files: a file matches when an `include` pattern matches it and no\n`exclude` pattern does (`merge-queue/src/scopes.rs` says which glob syntax).",
+      "properties": {
+        "exclude": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "PinnedCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "app_id": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Priority": {
+      "anyOf": [
+        {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "A priority: `low` (1000), `medium` (2000), `high` (3000), or a number from 1 to 10000. The\nhigher the number, the sooner the pull request is taken."
+    },
+    "PriorityRule": {
+      "additionalProperties": false,
+      "description": "One priority rule. A pull request gets the priority of the first rule, in the order written,\nwhose conditions all hold; a pull request no rule matches gets `medium`.",
+      "properties": {
+        "allow_checks_interruption": {
+          "description": "When a pull request that matches this rule enters the queue with a higher priority than every pull request of the batch under test: stop that test and test this one first (the CI time already spent on the batch is lost), or wait behind it. Default false. Only a rule that has a `label` condition may set it: a label needs rights on the repository, while the title, the files and the author are in the author's hands.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "author": {
+          "description": "Condition: the pull request's author matches (same wildcards, case ignored).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files": {
+          "description": "Condition: at least one file the pull request changes matches (same wildcards, `src/*` is everything under `src/`; case counts).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "Condition: the pull request has a label that matches (`*` stands for any run of characters, `?` for one; case is ignored).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "A name for people (it shows in the pull request's status); it changes nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Priority"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The priority this rule gives. Default `medium`."
+        },
+        "title": {
+          "description": "Condition: the pull request's title matches (same wildcards, case ignored; `*fix*` is a title that contains `fix`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Protections": {
+      "additionalProperties": false,
+      "description": "The merge protections: named switches with a fixed meaning, reported on every open pull\nrequest as one check run (or deployment) and one comment. Switches left off ask nothing.",
+      "properties": {
+        "auto_queue": {
+          "default": false,
+          "description": "Queue a pull request by itself (add the label) once it meets `[enter]` and the protections.",
+          "type": "boolean"
+        },
+        "body_min_length": {
+          "default": 0,
+          "description": "The description must be at least this long (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "merge_after": {
+          "default": false,
+          "description": "Hold a pull request whose description has a `Merge-After: <ISO time>` line until that time.",
+          "type": "boolean"
+        },
+        "post_comment": {
+          "default": false,
+          "description": "Write the report as the one comment of the pull request (off: the check run alone).",
+          "type": "boolean"
+        },
+        "reporting_method": {
+          "$ref": "#/$defs/ReportingMethod"
+        },
+        "title_min_length": {
+          "default": 0,
+          "description": "The title must be at least this long (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "title_regex": {
+          "default": null,
+          "description": "The title must match this regular expression (Rust `regex` syntax).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "together": {
+          "description": "Changes that must come together.",
+          "items": {
+            "$ref": "#/$defs/PathsTogether"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Queue": {
+      "additionalProperties": false,
+      "properties": {
+        "assign_author_on_open": {
+          "default": false,
+          "description": "Assign the author of a pull request to it when it is opened.",
+          "type": "boolean"
+        },
+        "assign_users": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "description": "Users by event (opened, entered, left, landed, conflicts or new_commits).",
+          "type": "object"
+        },
+        "backport_body": {
+          "default": "",
+          "type": "string"
+        },
+        "backport_ignore_conflicts": {
+          "default": false,
+          "description": "Draw individual reviewers from these teams, alongside review_users.\nA conflict between the change and the target branch does not stop a backport: the files that conflict are left as the target has them and named in the reply. Off by default: a conflicted backport is refused.",
+          "type": "boolean"
+        },
+        "backport_label_conflicts": {
+          "default": [],
+          "description": "Labels put on a backport pull request whose change did not apply fully. Empty: none.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "backport_label_prefix": {
+          "default": "",
+          "description": "A label `<prefix><branch>` on a pull request backports it to `<branch>` once it landed\n(`backport-release/1.2`). Empty: off.",
+          "type": "string"
+        },
+        "backport_merge_conflict_style": {
+          "default": "",
+          "description": "How a file that both sides changed is settled: `theirs` takes the pull request's version, `ours` leaves the target's. Empty (the default) refuses the backport while anything conflicts.",
+          "type": "string"
+        },
+        "backport_report_mode": {
+          "default": false,
+          "description": "The result of a backport that a switch started (the pull requests opened, the conflicts) is also posted as one comment on the source pull request. The reply of a `backport` command already says it.",
+          "type": "boolean"
+        },
+        "backport_title": {
+          "default": "",
+          "type": "string"
+        },
+        "batch_max": {
+          "default": 4,
+          "description": "The most pull requests one batch holds (1-128).",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "batch_max_failure_resolution_attempts": {
+          "default": null,
+          "description": "The most rounds of splitting a failed batch gets: the pull requests of a part that still fails after that leave the queue. 0: a failed batch is not split, all its pull requests leave. Unset: split until the culprit is alone.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "batch_max_wait_secs": {
+          "default": 0,
+          "description": "How long a batch that has not reached its size waits for more pull requests before it is tested with what it has, counted from the first pull request that could be in it. 0: no wait.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "batch_min": {
+          "default": 1,
+          "description": "The fewest a batch is sized to when `batch_sizing` is not `fixed` (1 to `batch_max`).",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "batch_sizing": {
+          "$ref": "#/$defs/BatchSizing",
+          "description": "How the size of the next batch is chosen: `fixed`, `backlog` or `results`."
+        },
+        "bot_name": {
+          "default": "",
+          "description": "The name a command comment starts with, after the `@`. Empty: the account the token\nbelongs to.",
+          "type": "string"
+        },
+        "branch_prefix": {
+          "default": "merge-queue/",
+          "description": "What the names of the queue's branches start with: `<prefix>build/<base>`, `<prefix>test/<base>`.\nNot empty and not starting with `refs/`.",
+          "type": "string"
+        },
+        "branch_protection_injection_mode": {
+          "$ref": "#/$defs/InjectionMode"
+        },
+        "capacities": {
+          "additionalProperties": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "How many batches may be tested at the same time in a scope: a name or a pattern (`*`, `?`, `[`, `{`); the exact name wins, and when several patterns match the smallest number counts.",
+          "type": "object"
+        },
+        "check_run": {
+          "default": true,
+          "description": "Write a check run too. GitHub lets only an App token do it; with a personal token the\nqueue says so once and keeps to its commit status.",
+          "type": "boolean"
+        },
+        "checking_label": {
+          "default": "",
+          "description": "Label on a pull request while its batch is tested (kept while the batch is split). Empty: none.",
+          "type": "string"
+        },
+        "command_permissions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "The lowest permission per command, replacing `commands_permission`; `anyone` removes the\nrestriction for that command.",
+          "type": "object"
+        },
+        "commands": {
+          "default": false,
+          "description": "Read comments on open pull requests for commands (`@<bot_name> queue`). Off by default:\nanyone with write access could then drive the queue from a comment.",
+          "type": "boolean"
+        },
+        "commands_per_ten_minutes": {
+          "default": 10,
+          "description": "Commands one person may have run in ten minutes, across the repository. What is over is\nrefused (one 👎 a window), not postponed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "commands_permission": {
+          "default": "write",
+          "description": "The lowest repository permission that may run a command: `none`, `read`, `triage`, `write`,\n`maintain` or `admin`.",
+          "type": "string"
+        },
+        "comment_on_conflict": {
+          "default": "",
+          "description": "Comment on a pull request when it starts to conflict with its base. Empty: none.",
+          "type": "string"
+        },
+        "commit_body": {
+          "default": "",
+          "description": "Body of those commits, the same variables; empty: none. {co_authors}, {approved_by} and\n{merged_by} are trailer lines (`Co-authored-by: ...`), each ending in a newline.",
+          "type": "string"
+        },
+        "commit_body_from_repository": {
+          "default": false,
+          "description": "With an empty `commit_body`, write the body the repository's own setting for the method\nasks for: the pull request's description (`{body}`) when it says so, none otherwise.",
+          "type": "boolean"
+        },
+        "commit_title": {
+          "default": "",
+          "description": "Title of the commits the queue writes (merge commits, squashed commits). Variables: {title}\n{body} {number} {author} {co_authors} {approved_by} {merged_by} {base} {batch}. Empty: the\nmerge method's own, `Merge #{number} into {base}` for a merge commit and `{title} (#{number})`\nfor a squash, whose body is then `{body}` and `{co_authors}` unless `commit_body` is set.",
+          "type": "string"
+        },
+        "commit_title_from_repository": {
+          "default": false,
+          "description": "With an empty `commit_title`, write the title the repository's own setting for the method\nasks for (the pull request's title with its number, or the merge message) instead of the\nmethod's own.",
+          "type": "boolean"
+        },
+        "conflict_max_bytes": {
+          "default": 1048576,
+          "description": "A file larger than this many bytes is left to its author: it is read in full, and written back in full.\nAt most 4 MiB (`CONFLICT_MAX_BYTES_LIMIT`, the most the queue reads of one version of a file): a larger value is refused.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_max_files": {
+          "default": 50,
+          "description": "More conflicting files than this in one pull request: it is left to its author.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_push": {
+          "default": false,
+          "description": "Push the merge commit that settles a conflict into the branch of a pull request that\ncarries the queue's label (never into a fork, a protected branch, the base or the default\nbranch): a conflicting pull request has no checks to lose, and gets them from the push.\nOnly labelled pull requests are looked at, so the cost follows them, not the open ones.",
+          "type": "boolean"
+        },
+        "conflict_push_per_hour": {
+          "default": 12,
+          "description": "At most this many merge commits are pushed in an hour: each one starts a CI run.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_push_per_pass": {
+          "default": 3,
+          "description": "At most this many pull requests are worked on in one pass (about a minute), oldest label first.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_push_per_pr_per_day": {
+          "default": 6,
+          "description": "At most this many merge commits are pushed into one pull request's branch in a day (see `conflict_push_per_pr_per_hour`).",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_push_per_pr_per_hour": {
+          "default": 2,
+          "description": "At most this many merge commits are pushed into one pull request's branch in an hour, and\n`conflict_push_per_pr_per_day` in a day: a base branch that moves every minute would otherwise\nmake the same few pull requests take the pushes again and again, each one starting a CI run.\nA pull request at its bound waits, and is told why once; the pull requests are taken in turn,\nthe one tried longest ago first, so none is left out.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_requests_per_pass": {
+          "default": 400,
+          "description": "The requests to GitHub the conflict passes may send in one pass (about a minute), reading the\nlabelled pull requests included. A pull request is started only while fewer were sent; the\nrest waits for the next pass, in order, and at least one is started in every pass.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_resolvers": {
+          "description": "Files two pull requests both changed that the queue merges by itself, so the pull request\nis not taken out. Empty: any conflict takes it out. Rules are read in order; the last\nrule that names a file wins, except `auto`, which any other rule beats.",
+          "items": {
+            "$ref": "#/$defs/Resolver"
+          },
+          "type": "array"
+        },
+        "conflict_seconds_per_pass": {
+          "default": 20,
+          "description": "The seconds the settling of files may take in one pass (about a minute), batches and pushes\ntogether: a pull request is started only while less was used, the rest waits for the next pass,\nand the files of one pull request are left once they have taken this long in all. Waiting for\nGitHub is not counted. One file is never allowed more than five seconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conflict_skip_label": {
+          "default": "no-conflict-resolution",
+          "description": "A pull request with this label is left alone: nothing is resolved or pushed for it. Empty: none.",
+          "type": "string"
+        },
+        "conflict_update_method": {
+          "$ref": "#/$defs/UpdateMethod",
+          "description": "How pull requests outside the queue are merged: with `rebase` the merge commit would not\nsurvive, so nothing is pushed and the author rebases."
+        },
+        "copy_body": {
+          "default": "",
+          "type": "string"
+        },
+        "copy_fork_pull_requests": {
+          "default": false,
+          "description": "Let `copy` take a fork's pull request: its content is then written to a branch of this\nrepository with the bot's token. Off by default: such a `copy` is refused.",
+          "type": "boolean"
+        },
+        "copy_title": {
+          "default": "",
+          "description": "Optional pull request templates. Empty keeps the source title with its suffix and the source body with attribution.",
+          "type": "string"
+        },
+        "default_capacity": {
+          "default": 0,
+          "description": "The same for every scope `capacities` does not name. 0: no limit.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "delete_head_after_landing": {
+          "default": false,
+          "description": "Fixed switches, each one action on one event, all off by default (merge-queue/src/switches.rs).\nDelete a pull request's head branch after the queue landed it.",
+          "type": "boolean"
+        },
+        "dequeued_label": {
+          "default": "dequeued",
+          "description": "Label on a pull request the queue took out. Empty: none.",
+          "type": "string"
+        },
+        "dismiss_approvals": {
+          "$ref": "#/$defs/Reviewers"
+        },
+        "dismiss_change_requests": {
+          "$ref": "#/$defs/Reviewers"
+        },
+        "dismiss_message": {
+          "default": "",
+          "type": "string"
+        },
+        "dismiss_stale_reviews": {
+          "default": false,
+          "description": "Enable review dismissal on new commits. Each selection accepts true, false or a list of logins.",
+          "type": "boolean"
+        },
+        "dismiss_when": {
+          "$ref": "#/$defs/DismissWhen"
+        },
+        "dispatch_on_landing": {
+          "$ref": "#/$defs/Dispatch",
+          "description": "Workflows to dispatch after landing. A single file name also works. The ref defaults to the base branch."
+        },
+        "dogstatsd": {
+          "default": "",
+          "description": "HOST:PORT of a DogStatsD server (a Datadog agent): every minute the queue sends its numbers\nof the last day there as gauges, as `ci-pool queue --stats --dogstatsd` prints them. Empty: none.",
+          "type": "string"
+        },
+        "draft_on_conflict": {
+          "default": false,
+          "description": "Turn a pull request into a draft when it starts to conflict with its base.",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Off: `ci-pool queue` only says what it would do. On: the supervisor lands pull requests.",
+          "type": "boolean"
+        },
+        "enter": {
+          "$ref": "#/$defs/Requirements",
+          "description": "What a pull request has to meet, besides carrying the label, to enter the queue."
+        },
+        "enter_add": {
+          "default": [],
+          "description": "Labels added or removed when a pull request enters the queue, leaves it without\nmerging, or lands.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "enter_remove": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "enter_remove_all": {
+          "default": false,
+          "type": "boolean"
+        },
+        "enter_toggle": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fail_first": {
+          "default": false,
+          "description": "A part of a split starts knowing which checks failed in the batch it comes from, and when one of them fails again its other runs are stopped and the part counts as failed at once. Only once the failure has had its `retries`: a failure that may still be run again is not a verdict. A part stopped early is not remembered as red.",
+          "type": "boolean"
+        },
+        "fail_first_skip": {
+          "default": [],
+          "description": "Checks that Fail First never uses to judge a part (their order or result depends on the other jobs).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fork_author_commands": {
+          "default": [
+            "update",
+            "rebase",
+            "squash",
+            "refresh"
+          ],
+          "description": "Commands the author of a pull request from a fork may run on it without write access.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fork_author_commands_per_ten_minutes": {
+          "default": 3,
+          "description": "The same for the author of a fork's pull request who has no write access.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "freeze": {
+          "description": "Freezes written in the config; more can be made with `ci-pool queue freeze create`.",
+          "items": {
+            "$ref": "#/$defs/Freeze"
+          },
+          "type": "array"
+        },
+        "group_batches": {
+          "default": false,
+          "description": "Fill a batch with pull requests that touch the same scope, else the same top directory, and never take one ahead of a higher priority.",
+          "type": "boolean"
+        },
+        "label": {
+          "default": "ready-to-merge",
+          "type": "string"
+        },
+        "land": {
+          "$ref": "#/$defs/Requirements",
+          "description": "What it has to meet to land (checks are read on the tested result)."
+        },
+        "land_add": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "land_remove": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "land_remove_all": {
+          "default": false,
+          "type": "boolean"
+        },
+        "land_toggle": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "leave_add": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "leave_remove": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "leave_remove_all": {
+          "default": false,
+          "type": "boolean"
+        },
+        "leave_toggle": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "max_interruptions": {
+          "default": 2,
+          "description": "How many times the test of one batch may be stopped for pull requests of a higher priority\n(a rule with `allow_checks_interruption`): after that it runs to its verdict and those go next,\nso a steady supply of them cannot starve it. 0: a test is never stopped.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_parallel_checks": {
+          "default": 1,
+          "description": "How many batches are tested at the same time (1-128): a batch is built on top of the one ahead and tested while it still runs. 1: one batch at a time.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "merge_method": {
+          "$ref": "#/$defs/MergeMethod",
+          "description": "What lands: `merge` (a merge commit per pull request), `squash` (one new commit per pull\nrequest), `merge-batch` (a merge commit per pull request and one for the batch), `rebase` and\n`fast-forward` (the pull request's branch rebased onto the base by GitHub when it is behind,\nits head lands; these two need `batch_max = 1`). The tested commit is always what lands."
+        },
+        "merge_method_from_repository": {
+          "default": false,
+          "description": "Take the merge method from the repository instead of `merge_method`: the first of `merge`,\n`squash`, `rebase` that the repository allows. Needs `batch_max = 1` when only `rebase` is allowed.",
+          "type": "boolean"
+        },
+        "mode": {
+          "$ref": "#/$defs/Mode",
+          "description": "How batches depend on each other: `serial`, `parallel` or `isolated`. In `parallel` and `isolated` batches with no scope in common land without having been tested together (each batch passed on the base it was built on; one that shares a scope with a batch that landed is built again): both need scopes (`scopes.files` or `scopes.manual`)."
+        },
+        "no_ci_secs": {
+          "default": 600,
+          "description": "Seconds, or a span of units from the largest to the smallest: `1 day 15 hours 6 minutes 42 seconds`.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "notify_command": {
+          "default": "",
+          "description": "A command run for each queue event, with the event's JSON on its standard input and its\nname in `CI_POOL_EVENT`. Empty: none.",
+          "type": "string"
+        },
+        "notify_events": {
+          "description": "The events notified: entered, started, ended, retried, split, landed, left, frozen,\nthawed, conflict, freeze_ended, holds_reset. Empty: every one.",
+          "items": {
+            "$ref": "#/$defs/NotifyEvent"
+          },
+          "type": "array"
+        },
+        "notify_slack_url": {
+          "default": "",
+          "description": "A Slack incoming webhook: each queue event posted as `{\"text\": \"...\"}`. Empty: none.",
+          "type": "string"
+        },
+        "notify_url": {
+          "default": "",
+          "description": "Where each queue event is posted as JSON (docs/notifications.md). Empty: nowhere.",
+          "type": "string"
+        },
+        "parallel_checks_follow_pool": {
+          "default": false,
+          "description": "Let the number of batches tested at once follow the runners the pool has free (never above `max_parallel_checks`). Only inside the supervisor, which knows them.",
+          "type": "boolean"
+        },
+        "poll_secs": {
+          "default": 20,
+          "description": "Seconds, or a span of units from the largest to the smallest: `1 day 15 hours 6 minutes 42 seconds`.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "priority_rules": {
+          "description": "Which pull request goes first: up to 50 rules, the first whose conditions hold decides the\npriority. The queue takes pull requests by priority, then by the time they entered it.",
+          "items": {
+            "$ref": "#/$defs/PriorityRule"
+          },
+          "type": "array"
+        },
+        "protections": {
+          "$ref": "#/$defs/Protections"
+        },
+        "queue_controls_comment": {
+          "default": false,
+          "description": "Post, on each open pull request that carries the queue's label, a comment with the check\nboxes \"Queue this pull request once it meets the queue conditions\" and \"Requeue this pull\nrequest\". Off by default. Whoever ticks a box is taken to have write access (GitHub does\nnot say who), so a command whose permission is set higher than `write` is never run by a box.",
+          "type": "boolean"
+        },
+        "queue_controls_unlabelled": {
+          "default": false,
+          "description": "With `queue_controls_comment`: the same comment (one box, \"Queue this pull request once it\nmeets the queue conditions\") also on open pull requests that do not carry the queue's label\nyet, at most `CONTROLS_UNLABELLED_MAX` new ones in a pass. Off by default: the queue writes\nto a pull request nobody asked it to touch only when this is on. Ticking asks for the queue\nand the entry rules still decide.",
+          "type": "boolean"
+        },
+        "queued_label": {
+          "default": "queued",
+          "description": "Label on a pull request while it is in the queue. Empty: none.",
+          "type": "string"
+        },
+        "refusal_cap_secs": {
+          "default": 1800,
+          "description": "Seconds, or a span of units from the largest to the smallest: `1 day 15 hours 6 minutes 42 seconds`.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "refusal_grace": {
+          "default": 0,
+          "description": "GitHub refused to move the base branch (for a reason other than \"it moved\"): this many\nrefusals in a row are asked again at the next pass before any wait. 0: wait from the first.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "refusal_wait_secs": {
+          "default": 60,
+          "description": "The first wait after the grace, in seconds; it doubles with each refusal, up to `refusal_cap_secs`.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "repo_conflict_resolvers": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/Resolver"
+            },
+            "type": "array"
+          },
+          "description": "Rules of one repository (`owner/name`, any case), read after `conflict_resolvers`. An\nempty list for a repository ignores `conflict_resolvers` there.",
+          "type": "object"
+        },
+        "requests_per_minute": {
+          "default": 300,
+          "description": "The requests a minute the queue may spend on its first look at pull requests it has not seen\n(all queues of the process share it), kept under GitHub's secondary limit. A pull request\nnot looked at yet waits and says so.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "requeue_checkbox": {
+          "default": false,
+          "description": "The comment of a pull request taken out ends with a checkbox; ticking it puts the queue's\nlabel back. Needs `status_comments` other than `none`.",
+          "type": "boolean"
+        },
+        "reset_on_external_merge": {
+          "$ref": "#/$defs/ResetOnExternalMerge",
+          "description": "`always`: a batch under test is stopped and built again when the base branch moves by\nsomeone else's hand. `never`: its runs go on and a red answer counts; a green one is built\nagain, as only a fast-forward lands."
+        },
+        "retries": {
+          "default": 0,
+          "description": "A red batch has its failed jobs run again this many times before it is split or ejected.\n0: no rerun, so one flaky red ejects.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reuse_red": {
+          "default": false,
+          "description": "Treat content CI already failed on as failed, without a rerun (saves one run per bisection). Only a red that is still red after the `retries` allowed is remembered, so with `retries = 0` a single flaky red is remembered and ejects the pull request: set `retries`, or leave this off, where CI is flaky.",
+          "type": "boolean"
+        },
+        "review_member_teams": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "review_random_count": {
+          "default": 0,
+          "description": "Number of people to sample by weight. Zero requests all eligible people.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "review_teams": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "review_users": {
+          "default": [],
+          "description": "Ask these users (and teams) for review when a pull request is opened against a served\nbranch. Empty: nobody.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schedule": {
+          "description": "When pull requests may land (merge schedules).",
+          "items": {
+            "$ref": "#/$defs/Schedule"
+          },
+          "type": "array"
+        },
+        "scopes": {
+          "$ref": "#/$defs/Scopes",
+          "description": "Scopes: batching by the areas of the repository a pull request touches. `files` names them by path patterns (`*`, `**`, `?`, `{a,b}`); a pull request is in every scope one of its changed files (a rename counts at both paths) matches. `barrier_files` are the files that touch every scope. `mode`, `capacities` and `group_batches` work with them. The same scopes tell CI about each batch (`notes_ref`)."
+        },
+        "show_state": {
+          "default": true,
+          "description": "Show where each pull request stands: a check run, labels, one comment kept up to date.",
+          "type": "boolean"
+        },
+        "skip_identical": {
+          "default": true,
+          "type": "boolean"
+        },
+        "skip_intermediate_results": {
+          "default": false,
+          "description": "A batch that passes also lands the batches under it in its own line, without waiting for their own test. Only those: a batch above it that does not land with it counts for nothing. One under it that has not finished is covered when it names no scope or when the passes between it and the landing batch name every scope it touches; one that failed is covered only by passes naming every scope it touches, and with no scope information a failed batch stays failed.",
+          "type": "boolean"
+        },
+        "split": {
+          "$ref": "#/$defs/Split",
+          "description": "What is done with a failed batch: `bisect`, `multiway` or `one-by-one`."
+        },
+        "stacks": {
+          "default": true,
+          "description": "Recognise stacked pull requests (a chain where each one's base is the branch of the one\nbelow, written down with `Depends-On: #n` or kept by GitHub's own stacks): labelling the top\none queues the whole stack, which is tested and landed bottom first.",
+          "type": "boolean"
+        },
+        "status_comments": {
+          "$ref": "#/$defs/StatusComments",
+          "description": "How many comments the queue writes on a pull request (always the same one, edited in\nplace): `all` from the moment it is queued, `outcomes` only when it merged or was taken\nout, `none`."
+        },
+        "status_writes_per_pass": {
+          "default": 5,
+          "description": "How many pull requests the queue writes on in one pass when what every queued one shows\nchanges at once (a pause, a freeze, a restored file): the rest follow on the passes after, so\nthousands of queued pull requests do not meet GitHub's limit on writes (about 80 a minute\nfor those that create content; a pull request's status is up to four of them). At least 1.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sweep_secs": {
+          "default": 3600,
+          "description": "How often a repository with no queue open is looked at for queue branches an earlier run left\n(one repository a pass at most); 0: only when a queue closes.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "timeout_auto": {
+          "default": false,
+          "description": "Set the limit of `timeout_secs` from this queue's own CI times: the 95th percentile of its\nlast finished batches plus half of it. With too few of them in its event log: no limit.",
+          "type": "boolean"
+        },
+        "timeout_secs": {
+          "default": 3600,
+          "description": "Seconds, or a span of units from the largest to the smallest: `1 day 15 hours 6 minutes 42 seconds`.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "unassign_users": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "type": "object"
+        },
+        "update_method_rebase": {
+          "default": false,
+          "description": "Rebase each pull request onto the base before it is merged (with `merge`: linear branches\njoined by merge commits). Needs `batch_max = 1`; `rebase` and `fast-forward` do it anyway.",
+          "type": "boolean"
+        },
+        "writes_per_hour": {
+          "default": 400,
+          "description": "The same in an hour: kept under GitHub's 500 content-creating requests an hour.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "writes_per_minute": {
+          "default": 20,
+          "description": "The most writes (labels, branch updates, reviewers, dispatches, comments, reactions, refs)\nthe commands and switches make in a minute on one repository. What is over is kept and\nwritten on the next passes. The queue's own writes (merging, its test branches, its check\nrun) are outside this budget.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ReportingMethod": {
+      "description": "How the verdict of the merge protections is reported.",
+      "oneOf": [
+        {
+          "const": "check-runs",
+          "description": "A check run on the head commit.",
+          "type": "string"
+        },
+        {
+          "const": "deployments",
+          "description": "A deployment status (one that GitHub's branch protection can require too).",
+          "type": "string"
+        }
+      ]
+    },
+    "Requirements": {
+      "additionalProperties": false,
+      "description": "What a pull request has to meet, besides carrying the label, at one point of its way:\nto enter the queue (`[enter]`) or to land (`[land]`). Every key left at its default asks\nnothing; what GitHub's own branch protection demands is read separately and stays asked.",
+      "properties": {
+        "approvals": {
+          "default": 0,
+          "description": "Approvals needed, counted from people who may write to the repository (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "approvals_survive_pushes": {
+          "default": false,
+          "description": "An approval given before the latest push still counts (default: it does not).",
+          "type": "boolean"
+        },
+        "assignees": {
+          "default": [],
+          "description": "Logins it must be assigned to, at least one of them (empty: not asked).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "authors": {
+          "default": [],
+          "description": "Authors allowed: a login or `@org/team` (empty: anyone).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "bases": {
+          "default": [],
+          "description": "Base branches the queue takes pull requests for (empty: all it serves).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "blocking_labels": {
+          "default": [],
+          "description": "Labels it must not carry (any one keeps it out).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "checks": {
+          "description": "Checks (a name, or `{ name, app_id }`) that must have succeeded; skipped and neutral do\nnot count. At `[land]` they are read on the tested result.",
+          "items": {
+            "$ref": "#/$defs/CheckSpec"
+          },
+          "type": "array"
+        },
+        "commit_author_email_regex": {
+          "default": null,
+          "description": "The git author's email of every commit must match this regular expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit_author_regex": {
+          "default": null,
+          "description": "The git author's name of every commit must match this regular expression (the name in the\ncommit, not the GitHub login).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit_committer_email_regex": {
+          "default": null,
+          "description": "The git committer's email of every commit must match this regular expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit_committer_regex": {
+          "default": null,
+          "description": "The git committer's name of every commit must match this regular expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit_message_regex": {
+          "default": null,
+          "description": "The first line of every commit must match this regular expression (Rust `regex` syntax),\nfor example `^(feat|fix|docs)(\\\\(.+\\\\))?: ` for conventional commits.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deployments": {
+          "default": [],
+          "description": "Environments whose latest deployment of the pull request's head commit must have succeeded\n(a deployment still running waits; one that failed or errored does not meet it).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "exclude_authors": {
+          "default": [],
+          "description": "Authors kept out: a login or `@org/team`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "exclude_paths": {
+          "default": [],
+          "description": "Globs: no changed file may match any.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "heads": {
+          "default": [],
+          "description": "Head branch names allowed (empty: any).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "default": [],
+          "description": "Labels the pull request must all carry.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "max_added_lines": {
+          "default": 0,
+          "description": "The most lines it may add (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_changed_lines": {
+          "default": 0,
+          "description": "The most lines it may add and delete together (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_deleted_lines": {
+          "default": 0,
+          "description": "The most lines it may delete (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_files": {
+          "default": 0,
+          "description": "The most files it may change (0: not asked). The count of the pull request, not of the files listed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "milestones": {
+          "default": [],
+          "description": "Milestones (by title) it must be in, one of them (empty: not asked).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "min_added_lines": {
+          "default": 0,
+          "description": "The fewest lines it must add (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_age_secs": {
+          "default": 0,
+          "description": "Seconds a pull request must have been open (0: not asked).",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "min_changed_lines": {
+          "default": 0,
+          "description": "The fewest lines it must add and delete together (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_deleted_lines": {
+          "default": 0,
+          "description": "The fewest lines it must delete (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_files": {
+          "default": 0,
+          "description": "The fewest files it must change (0: not asked).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_idle_secs": {
+          "default": 0,
+          "description": "Seconds a pull request must have gone without any update, a push, a comment or a label (0: not asked). The queue's own status comment is an update too: ask it in `[queue.enter]`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "no_changes_requested": {
+          "default": false,
+          "description": "No reviewer whose latest word is \"changes requested\".",
+          "type": "boolean"
+        },
+        "no_fixup_commits": {
+          "default": false,
+          "description": "No commit's first line may start with `fixup!`, `squash!` or `amend!`.",
+          "type": "boolean"
+        },
+        "no_forks": {
+          "default": false,
+          "description": "Its head must be in this repository, not a fork.",
+          "type": "boolean"
+        },
+        "no_review_requested": {
+          "default": false,
+          "description": "Nobody (person or team) may still be asked for a review.",
+          "type": "boolean"
+        },
+        "not_locked": {
+          "default": false,
+          "description": "Its conversation must not be locked.",
+          "type": "boolean"
+        },
+        "numbers": {
+          "default": [],
+          "description": "Pull request numbers the queue takes (empty: any number).",
+          "items": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "paths": {
+          "default": [],
+          "description": "Globs (`src/**`, `*.md`, `{a,b}/x`): at least one changed file must match one.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ResetOnExternalMerge": {
+      "description": "Whether a batch under test is stopped when the base branch moves by someone else's hand.",
+      "enum": [
+        "always",
+        "never"
+      ],
+      "type": "string"
+    },
+    "Resolver": {
+      "additionalProperties": false,
+      "description": "One rule of `conflict_resolvers`. A rule names its files in exactly one way: `auto`, `paths`\n(with `strategy`), `language`, or `package_manager`.",
+      "properties": {
+        "auto": {
+          "default": null,
+          "description": "Resolve every file there is a strategy for, picking it file by file (never one that keeps one side only).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "directories": {
+          "default": null,
+          "description": "With `auto` or `package_manager`: only these directories, literal paths starting with `/`.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "language": {
+          "default": null,
+          "description": "`python`, `github-actions` or `markdown`: every file of that language, with the strategy picked for it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package_manager": {
+          "default": null,
+          "description": "`npm`, `pip`, `cargo`, `bundler`, `gomod` or `github-actions`: its manifest and lockfile, resolved together.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paths": {
+          "default": null,
+          "description": "Glob patterns matched from the repository root (`*` does not cross `/`, `**` does).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "strategy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Strategy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `paths`: how these files are merged instead of what `auto` picks."
+        }
+      },
+      "type": "object"
+    },
+    "Reviewers": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "Schedule": {
+      "additionalProperties": false,
+      "description": "`[[queue.schedule]]`: a rule that says when some pull requests may land. The pull requests it\ngoverns are those that meet every given field of `base`, `labels`, `without_labels`, `authors`\nand `without_authors` (none given: all of them); the first rule that governs a pull request is\nthe one that counts. Outside the window the rule names, the pull request stays in the queue and\nis tested, but does not land. The window is `days`, `hours` and the span from `starts` to\n`ends`, all in `timezone`; every one that is given must hold, and at least one is needed.\nEvery end is the minute at which the window has just closed: `hours = \"09:00-17:00\"` holds\nuntil 16:59:59, and `ends = \"2026-12-26T00:00\"` is the first moment after the span.",
+      "properties": {
+        "authors": {
+          "description": "Govern only pull requests by these authors.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "base": {
+          "description": "The base branches it governs, as globs (`main`, `release/*`).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "days": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Days"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The days on which the window is open: `\"Mon-Fri\"`, `[\"Mon-Wed\", \"Sat\"]`. A window that\ncrosses midnight belongs to the day it starts on. Left out: every day."
+        },
+        "ends": {
+          "description": "The window is closed from this moment on.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hours": {
+          "description": "The hours of the day: `\"09:00-17:00\"`, which may cross midnight (`\"22:00-02:00\"`); `24:00`\nis allowed as an end. Left out: the whole day.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "labels": {
+          "description": "Govern only pull requests that carry one of these labels.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "A name for the rule, shown where the queue says a pull request waits for its window.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repos": {
+          "description": "The repositories (`owner/name`) it governs. Left out: every repository of the queue.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "starts": {
+          "description": "The window is closed before this moment (`2026-12-24T18:00`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timezone": {
+          "description": "The time zone of `days`, `hours`, `starts` and `ends`: `UTC` (the default), a fixed offset,\nor a name of the IANA time zone database.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "without_authors": {
+          "description": "Do not govern pull requests by these authors.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "without_labels": {
+          "description": "Do not govern pull requests that carry any of these labels (`[\"hotfix\"]`: they land at any hour).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Scopes": {
+      "additionalProperties": false,
+      "description": "Scopes: names for the areas of a repository a pull request touches. With none declared the\nqueue behaves as it did before scopes existed. Scopes decide which pull requests are batched\ntogether and what CI is told; with `mode = \"parallel\"` or `\"isolated\"` they also say which\nbatches are independent (tested at the same time and landed apart), and `capacities` and\n`group_batches` work with the same names.",
+      "properties": {
+        "barrier_files": {
+          "$ref": "#/$defs/Patterns",
+          "description": "Files that affect every scope: a pull request that changes one is a barrier. Needs a file\nsource and at least one `include`."
+        },
+        "enabled": {
+          "default": true,
+          "description": "false turns scopes off altogether, whatever else is set here.",
+          "type": "boolean"
+        },
+        "files": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Patterns"
+          },
+          "description": "Scope name to the files it covers. Absent: no file source. Present and empty: pull requests\nare batched by the directories they change.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "manual": {
+          "default": false,
+          "description": "Expect scopes uploaded by CI (a file in the head commit or a check run, below). The queue\nwaits for the upload of each head commit.",
+          "type": "boolean"
+        },
+        "manual_app_id": {
+          "default": 0,
+          "description": "The id of the GitHub App whose check run (`manual_check`) is trusted as an upload. Needed\nwhen `manual` has no `files` beside it: then the upload is the only source of scopes and\nmust not be something the pull request's author can write. 0: none.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "manual_check": {
+          "default": "ci-pool scopes",
+          "description": "Name of a check run on the head commit whose summary holds an upload.",
+          "type": "string"
+        },
+        "manual_file": {
+          "default": ".ci-pool/scopes.json",
+          "description": "Path in the pull request's head commit of an upload (JSON: `scopes`, `all_scopes`).",
+          "type": "string"
+        },
+        "manual_wait_secs": {
+          "default": 1800,
+          "description": "How long a pull request may wait for the upload of its head commit before it counts as\ntouching everything (CI is then told to run it all). The queue asks again meanwhile, less\noften each time.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "merge_queue_scope": {
+          "default": "merge-queue",
+          "description": "The scope CI sees on a build of a queue batch; a pull request cannot carry it.",
+          "type": "string"
+        },
+        "notes_ref": {
+          "default": "",
+          "description": "Publish each batch's metadata (pull requests, scopes, base) as a git note on the batch's\ntest commit, on `refs/notes/<this>/<base branch>` (e.g. `ci-pool`: one ref for each queue).\nEmpty: do not publish.",
+          "type": "string"
+        },
+        "outside_scope": {
+          "default": "other",
+          "description": "The scope given to a pull request that changes a file no pattern matches. Empty: none.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Select": {
+      "additionalProperties": false,
+      "description": "Which pull requests a freeze holds back, or a merge schedule governs. Every field that is given\nmust hold; a list holds when any one of its entries fits. Left out, a field asks nothing.\n\n- `base`: the base branch matches one of these globs (`main`, `release/*`; `*` is any run of\n  characters, `?` one character; case matters, as it does on GitHub).\n- `labels`: the pull request carries one of these labels (case does not matter).\n- `without_labels`: it carries none of them.\n- `authors`: its author is one of these accounts (case does not matter).\n- `without_authors`: its author is none of them.",
+      "properties": {
+        "authors": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "base": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "without_authors": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "without_labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Split": {
+      "enum": [
+        "bisect",
+        "multiway",
+        "one-by-one"
+      ],
+      "type": "string"
+    },
+    "StatusComments": {
+      "enum": [
+        "all",
+        "outcomes",
+        "none"
+      ],
+      "type": "string"
+    },
+    "Strategy": {
+      "description": "How the files two pull requests both changed are merged (`conflict_resolvers`).",
+      "enum": [
+        "manual",
+        "ours",
+        "theirs",
+        "union",
+        "text",
+        "markdown",
+        "lockfile",
+        "manifest",
+        "python",
+        "github-actions"
+      ],
+      "type": "string"
+    },
+    "Tests": {
+      "additionalProperties": false,
+      "description": "What the pool does with the test results jobs leave (JUnit files in the checkout).",
+      "properties": {
+        "auto_quarantine": {
+          "default": true,
+          "description": "Tests judged flaky count as quarantined without anyone adding them.",
+          "type": "boolean"
+        },
+        "branches": {
+          "default": [],
+          "description": "Branches, besides each repository's default branch, whose runs count toward a test's\nhealth. Runs on any other branch are kept but never judged (they are the pull requests).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mass_red": {
+          "default": 20,
+          "description": "A run in which this many tests turn red at once says the run is broken, not the tests:\nnone of them is counted against health.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "no_rerun_jobs": {
+          "default": [],
+          "description": "`owner/name::job name` (or `*::job name`): failed runs of such a job are never rerun.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "no_rerun_tests": {
+          "default": [],
+          "description": "`owner/name::test name` (or `*::test name`): a run with such a red test is never rerun.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "notify_url": {
+          "default": "",
+          "description": "An `http(s)` address that gets one JSON POST per change of a test's state. Empty: none.",
+          "type": "string"
+        },
+        "off": {
+          "default": [],
+          "description": "Repositories (`owner/name`) where the pool runs no job again for tests, writes no check\nrun `ci-pool tests`, sends no change to `notify_url` and puts no call-out in a pull request's\ncomment (it implies `prevent_off`): same form as `prevent_off`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pending_bytes": {
+          "default": 1048576,
+          "description": "Bytes of job results that may wait for GitHub to say which branch their run was on (they\nare kept in `tests.json`, which is also written whole). More than that: the results of\npull requests are dropped first, then the oldest of the others, and `doctor` says how many.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "prevent_off": {
+          "default": [],
+          "description": "Repositories (`owner/name`) whose pull requests get no call-out for a new test that passed\nand failed on one commit. Every other repository the pool serves does.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "quarantine": {
+          "default": [],
+          "description": "Tests whose failure does not make a run red: `owner/name::test name`, or `*::test name`\nfor every repository. Entries added with `ci-pool tests quarantine add` live in the state directory.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "quarantine_broken": {
+          "default": false,
+          "description": "Tests judged broken (they fail every time) count as quarantined too.",
+          "type": "boolean"
+        },
+        "rerun_attempts": {
+          "default": 1,
+          "description": "Reruns of one failed run for tests (the whole job: the pool cannot rerun one test). At\nmost `outcome::MAX_ATTEMPTS - 1` count; more is cut to that.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rerun_budget_mins": {
+          "default": 240,
+          "description": "Job minutes per repository and day the pool may spend on such reruns. 0: no limit.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rerun_budget_percent": {
+          "default": 0,
+          "description": "The day's reruns of a repository may also cost at most this percent of the repository's\ntypical job time per day (the mean of its recorded days; at least 60 s). 0: only\n`rerun_budget_mins` limits. Reruns are paid for in the order the failures arrive.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rerun_changed_tests": {
+          "default": true,
+          "description": "Pull request only: a red test whose file the pull request changes counts as new too (the\nfile comes from the report's `file` attribute, or is guessed from the class name).",
+          "type": "boolean"
+        },
+        "rerun_default_branch": {
+          "default": true,
+          "description": "Runs of the default branch (and `[tests] branches`) may be rerun for tests.",
+          "type": "boolean"
+        },
+        "rerun_flaky": {
+          "default": true,
+          "description": "A failed job whose red tests are all quarantined or known flaky is run again once.",
+          "type": "boolean"
+        },
+        "rerun_new": {
+          "default": 0,
+          "description": "Extra attempts of a successful pull request job reporting new or changed tests, per head (0 to 5).",
+          "format": "uint64",
+          "maximum": 5,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rerun_new_tests": {
+          "default": true,
+          "description": "A failed run whose red tests are new (no tracked branch ever ran them) is run again to\nsee whether they pass on the same commit: that is how a new flaky test is caught.",
+          "type": "boolean"
+        },
+        "rerun_pull_requests": {
+          "default": true,
+          "description": "Runs of pull requests may be rerun for tests.",
+          "type": "boolean"
+        },
+        "rerun_quarantined": {
+          "default": false,
+          "description": "A run that failed only on quarantined tests is run again. Off by default: a quarantined\ntest is not expected to pass, so nothing is gained (Mergify never retries them either).",
+          "type": "boolean"
+        },
+        "rerun_queue_branch": {
+          "default": true,
+          "description": "Runs of the merge queue's test branch (`merge-queue/...`) may be rerun for tests.",
+          "type": "boolean"
+        },
+        "result_paths": {
+          "default": [],
+          "description": "Folders and files (globs with `*` and `**`, from the checkout) read as test results beside\nthe places the pool looks in by itself. At most 16.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "seen_per_repo": {
+          "default": 50000,
+          "description": "Entries (a test as one job of one branch ran it, 16 bytes each) the table of known tests\nholds for each repository, kept in a file of its own. Past it the tests whose hash is\nhighest are not held: asked about, they are unknown, never new (no rerun and no call-out\nfor newness); `ci-pool doctor` and `ci-pool tests` say \"history full\". 1000 to 1000000.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "skip": {
+          "default": [],
+          "description": "Tests that should not run: the same form as `quarantine`. The pool cannot stop a test from running (the framework\ncan), so a red one is excused like a quarantined one, and the run's check names it so the workflow's test step can\nleave it out. A skipped test is never removed by the pool, whatever its health.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unquarantine_when_healthy": {
+          "default": false,
+          "description": "A quarantine entry whose test is healthy again is removed by the supervisor.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Update": {
+      "additionalProperties": false,
+      "description": "Where new versions of the program come from, and whether the supervisor installs them.",
+      "properties": {
+        "auto": {
+          "default": false,
+          "description": "Once a day the supervisor looks for a newer release and, when no job is running, installs it\n(`ci-pool update`). Off: `ci-pool doctor` says when a newer one exists and nothing changes\nby itself.",
+          "type": "boolean"
+        },
+        "repo": {
+          "default": "",
+          "description": "The GitHub repository whose releases are read, as owner/name. Empty: the project's own.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateMethod": {
+      "description": "What a pull request outside the queue is merged with: `rebase` carries no merge commit, so\nnothing can be pushed into it.",
+      "enum": [
+        "merge",
+        "rebase"
+      ],
+      "type": "string"
+    },
+    "Win": {
+      "additionalProperties": false,
+      "description": "Jobs that run on Windows itself.",
+      "properties": {
+        "dir": {
+          "default": "",
+          "description": "Where the Windows runner package, slots and tools live. Empty: `<state_dir>/win`.",
+          "type": "string"
+        },
+        "mem_budget_mb": {
+          "default": 0,
+          "description": "What Windows jobs may use together. 0: derived from the machine's memory and the VM's.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Workflow": {
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "type": "object"
+        },
+        "ref": {
+          "default": "",
+          "type": "string"
+        },
+        "workflow": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Wsl": {
+      "additionalProperties": false,
+      "properties": {
+        "bin": {
+          "type": "string"
+        },
+        "cache_dir": {
+          "type": "string"
+        },
+        "distro": {
+          "type": "string"
+        },
+        "guest_config": {
+          "type": "string"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "job_root": {
+          "default": "/ci/w",
+          "description": "Every job sees its runner and work directory at this one path, whatever slot it got, so\ncaches that record absolute paths (cargo, sccache, ccache) hit across slots. Each job gets\nits own mount view; the Docker socket is hidden in it because the Docker daemon would\nresolve that path outside the view. Empty turns this off for all classes.",
+          "type": "string"
+        },
+        "mem_max_factor": {
+          "format": "double",
+          "type": "number"
+        },
+        "name_prefix": {
+          "type": "string"
+        },
+        "outside_dir": {
+          "default": "/var/ci/outside",
+          "description": "Slots of jobs that run code from outside the repository (pull requests from forks):\neach has its own user, home, work directory and caches, all below this directory.",
+          "type": "string"
+        },
+        "outside_user": {
+          "default": "cp-out",
+          "description": "Those users are named `<outside_user><slot number>` and are created on first use.",
+          "type": "string"
+        },
+        "runner_dir": {
+          "type": "string"
+        },
+        "runner_group": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scale_set": {
+          "default": "cp",
+          "description": "Scale set name, which is also what workflows write in `runs-on`. A class with a label\ngets its own scale set named `<scale_set>-<label>`.",
+          "type": "string"
+        },
+        "slice": {
+          "type": "string"
+        },
+        "slots_dir": {
+          "type": "string"
+        },
+        "stop_secs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tasks_max": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "user": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "allow_forks": {
+      "type": "boolean"
+    },
+    "class": {
+      "items": {
+        "$ref": "#/$defs/Class"
+      },
+      "type": "array"
+    },
+    "disk_watch": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "env": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "explain": {
+      "$ref": "#/$defs/Explain"
+    },
+    "gc": {
+      "$ref": "#/$defs/Gc"
+    },
+    "health_repo": {
+      "default": null,
+      "description": "The one repository whose \"CI health\" issue every repository reports into. Unset: the\nreport is only printed.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "host": {
+      "$ref": "#/$defs/Host"
+    },
+    "implicit_labels": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "orgs": {
+      "default": [],
+      "description": "Organizations served through one organization-level scale set each: every private\nrepository of the organization can use the pool without being listed.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "owners": {
+      "default": [],
+      "description": "Accounts and organizations whose repositories are served when their workflows name the\npool in `runs-on`. Found by the supervisor; nothing is registered by hand.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "public_events": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "public_repos": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "queue": {
+      "$ref": "#/$defs/Queue",
+      "description": "The merge queue. It needs no list of repositories: it follows the `ready-to-merge` label\nin every repository of the owners."
+    },
+    "repos": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "serve_labels": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "state_dir": {
+      "type": "string"
+    },
+    "tests": {
+      "$ref": "#/$defs/Tests",
+      "default": {
+        "auto_quarantine": true,
+        "branches": [],
+        "mass_red": 20,
+        "no_rerun_jobs": [],
+        "no_rerun_tests": [],
+        "notify_url": "",
+        "off": [],
+        "pending_bytes": 1048576,
+        "prevent_off": [],
+        "quarantine": [],
+        "quarantine_broken": false,
+        "rerun_attempts": 1,
+        "rerun_budget_mins": 240,
+        "rerun_budget_percent": 0,
+        "rerun_changed_tests": true,
+        "rerun_default_branch": true,
+        "rerun_flaky": true,
+        "rerun_new": 0,
+        "rerun_new_tests": true,
+        "rerun_pull_requests": true,
+        "rerun_quarantined": false,
+        "rerun_queue_branch": true,
+        "result_paths": [],
+        "seen_per_repo": 50000,
+        "skip": [],
+        "unquarantine_when_healthy": false
+      }
+    },
+    "update": {
+      "$ref": "#/$defs/Update",
+      "description": "Where new versions of the program come from, and whether they are installed by themselves."
+    },
+    "win": {
+      "$ref": "#/$defs/Win"
+    },
+    "wsl": {
+      "$ref": "#/$defs/Wsl"
+    }
+  },
+  "title": "ci-pool configuration",
+  "type": "object"
+}

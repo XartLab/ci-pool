@@ -1,0 +1,26 @@
+# Local half of the merge flow, for worktrunk (https://worktrunk.dev). Copy to <repo>/.config/wt.toml
+# and replace the gate command. Nothing here names a repository.
+#
+#   git wt switch -c <branch>     one task, one worktree
+#   git wt -y submit              rebase onto the remote default branch, run the gate, push, mark the PR ready
+#   git fetch && git wt remove    after the merge bot has landed it
+#
+# Command bodies say `git wt`, not `wt`: on Windows a bare `wt` is Windows Terminal.
+
+# The gate. CI runs the same commands with `wt hook pre-merge --yes`, so it is defined once.
+# Use {{ default_branch }}, not {{ target }}: in a manual `wt hook pre-merge` target is the current branch.
+[[pre-merge]]
+test = "echo 'replace with this repository gate command' && exit 1"
+
+[[aliases.submit]]
+sync = "git fetch {{ remote }} {{ default_branch }} && git wt step rebase {{ remote }}/{{ default_branch }}"
+
+[[aliases.submit]]
+gate = "git wt hook pre-merge --yes"
+
+[[aliases.submit]]
+push = "git push --force-with-lease -u {{ remote }} {{ branch }}"
+
+# Opening the PR and labelling it is the hand-off to the merge bot: it queues PRs that carry this label.
+[[aliases.submit]]
+ready = "gh pr view {{ branch }} --json number >/dev/null 2>&1 || gh pr create --fill --head {{ branch }} --base {{ default_branch }}; gh pr edit {{ branch }} --add-label ready-to-merge"

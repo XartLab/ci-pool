@@ -1,0 +1,6 @@
+- id: ci-pool-config
+  name: ci-pool config validate
+  description: Check a ci-pool config file (unknown keys, types, limits) before it is committed
+  entry: ci-pool config validate
+  language: system
+  files: '(^|/)ci-pool.*\.toml$'

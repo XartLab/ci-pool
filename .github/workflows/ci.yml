@@ -1,0 +1,51 @@
+name: CI
+on:
+  push:
+    branches: [main, "merge-queue/test/**"]
+  pull_request:
+  merge_group:
+jobs:
+  test:
+    # The pool tests itself: the Linux half, on a runner of the pool.
+    runs-on: cp
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      # The merge queue is a crate of its own: the root `cargo test` does not run its tests.
+      - run: cargo test --locked --manifest-path merge-queue/http/Cargo.toml
+      - run: cargo test --locked --manifest-path merge-queue/Cargo.toml
+        env:
+          # The documented workflow snippet is run for real: bash, git and jq must be here.
+          CIPOOL_REQUIRE_DOC_TOOLS: "1"
+
+  # The Windows half, on Windows itself.
+  test-windows:
+    runs-on: cp-win
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      - run: cargo test --locked --manifest-path merge-queue/Cargo.toml
+      - run: cargo test --locked --manifest-path merge-queue/http/Cargo.toml
+
+  # The parity table says no more than the code shows.
+  parity:
+    runs-on: cp
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/parity-check.sh --self-test
+      - run: bash tools/parity-check.sh
+
+  # A CycloneDX 1.5 SBOM of the program's Rust dependencies, from Cargo.lock. It needs no
+  # secret and no service: the tool is built from crates.io, pinned. There is no release
+  # workflow yet, so it is an artifact of every run; a release attaches the same file.
+  sbom:
+    runs-on: cp
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo install cargo-cyclonedx --locked --version 0.5.10
+      - run: cargo cyclonedx --format json --spec-version 1.5 --override-filename ci-pool.cdx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: ci-pool.cdx.json

@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "invariant.admission_within_budget": {
+      "verifier_symbols": {
+        "crate::sched::tests::estimate_never_exceeds_budget": {
+          "file": "src/sched.rs",
+          "signature_hash": "cd4eed7455046848f8a2e27eecb65d418f52dc8f1b8ff06e1a317cfcc0b4dbe3",
+          "body_hash": "204280640ee748e11d2900dfded0b39bdae3443398f4b003a6c4aa0508c4e2c9"
+        },
+        "crate::sched::tests::max_jobs_is_hard": {
+          "file": "src/sched.rs",
+          "signature_hash": "f908f2c885feef475ad4200b052e852edb29c54ea26f54b7c940166bc5e6bed0",
+          "body_hash": "a401abbf07b51ce10ef639a0d9da982ede9283cd5e5a0e897511206a082d2f0f"
+        },
+        "crate::sched::tests::starving_head_reserves_memory": {
+          "file": "src/sched.rs",
+          "signature_hash": "9de70046e900058bf9120cdbfdfd357e1d6ece70c29eca1fd6c57a0c55e5f599",
+          "body_hash": "a97bfbab6c4ce20f36083aa1b5e5584f8b961b2aef7a9021f3f3034e6876d786"
+        }
+      }
+    },
+    "invariant.every_ending_has_one_next_state": {
+      "verifier_symbols": {
+        "crate::outcome::tests::a_run_is_run_again_only_when_finished_and_only_so_often": {
+          "file": "src/outcome.rs",
+          "signature_hash": "175f3e314a7980856b7cabb8cfa47dcb6a71ab520bd17f07cf9e9fa552436e2f",
+          "body_hash": "f184b37021183119a450f6d4382a2b3053142fbf3cb4894b150f4dacc2d6720c"
+        },
+        "crate::outcome::tests::every_ending_has_exactly_one_next_state": {
+          "file": "src/outcome.rs",
+          "signature_hash": "09a0c4f189458fe4e79e866b4e148a48fe4404644f060f513c0fb95845de671b",
+          "body_hash": "7ad32506a2c49f397f3358ab009e90037afcb8e126c1177d6bbfd234047c8779"
+        },
+        "crate::outcome::tests::memory_is_the_machines_fault_only_while_the_limit_can_grow": {
+          "file": "src/outcome.rs",
+          "signature_hash": "29226ec0bc3d70289bab67021d32260ebae56442612eb0e0d465b1913b24c3e1",
+          "body_hash": "8faef96a114d15558f5c023050646a1d8e38323b9e692d1b40fdbd276040611b"
+        },
+        "crate::outcome::tests::what_a_slot_kept_is_mended_once_per_run_and_survives_a_restart": {
+          "file": "src/outcome.rs",
+          "signature_hash": "0126368623069c044996859a9d5c77dc74aef6489829f674959b0c74899074d7",
+          "body_hash": "54a31dbb702eec664b813cf942d6280ab28ccdb4369a3dfd4ad9d6e7d233a441"
+        }
+      }
+    },
+    "invariant.only_tested_content_lands": {
+      "verifier_symbols": {
+        "merge-queue::src::core::tests::land::a_green_batch_lands_in_one_test": {
+          "file": "merge-queue/src/core/tests/land.rs",
+          "signature_hash": "94797bb2c9653a550c301cc52f7a83e723e54317a51eea5bea057377e1cdc593",
+          "body_hash": "76b19b4296d77042808a99e7f724d336ab5c7adda7bf7ba0beabc5ddcf859d5b"
+        },
+        "merge-queue::src::core::tests::land::a_refused_write_leaves_the_state_untouched": {
+          "file": "merge-queue/src/core/tests/land.rs",
+          "signature_hash": "390d626494cb37ab4bdf0a37909a62fe25c31780b3fbc1491c334c1ead29b07c",
+          "body_hash": "2e8562a7d9baf882eb3e7f301319ba2b3651d13a01269f490627a97cde7ef772"
+        },
+        "merge-queue::src::core::tests::split::bisect_ejects_only_the_bad_one": {
+          "file": "merge-queue/src/core/tests/split.rs",
+          "signature_hash": "a5a839e0a47311d15e027d02558aa07ad3ef014e052a8a788dc4ee85825a2c59",
+          "body_hash": "096c32e04ee25e89e35a385107557d3c5bf954306b4d7a673651ee1b1e4859d4"
+        }
+      }
+    },
+    "invariant.outside_code_is_kept_apart": {
+      "verifier_symbols": {
+        "crate::bench::tests::an_outside_job_passes_only_if_it_reached_nothing_and_left_nothing": {
+          "file": "src/bench.rs",
+          "signature_hash": "2863b671de0d96ba7b8672e0767828f95f054264fab641bafe97bf6f11f63e8d",
+          "body_hash": "342ad6d67a7e49f9fe7eb03156f332881be26616afb1b295967ae7369c5be841"
+        },
+        "crate::door::tests::a_job_of_the_wrong_kind_for_its_slot_gets_no_caches": {
+          "file": "src/door.rs",
+          "signature_hash": "4f2904ccf6e53b77679220bc22c7b49ffa98e74837f3579167369933b30cea75",
+          "body_hash": "61d5ececb0d8202bc476d8c460b0b2299533f9f0ea28a4acd3006c71a6828ec3"
+        },
+        "crate::guest::tests::with_forks_allowed_only_their_pull_requests_run_and_nothing_that_carries_secrets": {
+          "file": "src/guest.rs",
+          "signature_hash": "730395047b8446d06c4dc114345d9992659b0985a2d0745b86eedf5959cc879b",
+          "body_hash": "96bd82e373a19ffa127a72be1c0b88c6f4a3db9b147927a56bce3bef19b0379f"
+        },
+        "crate::sched::tests::a_scale_set_never_holds_jobs_of_both_kinds": {
+          "file": "src/sched.rs",
+          "signature_hash": "5c35df6ae7f22c0754a5352bdaba39fa90c07000cd6998ec2f7f38fc7faad447",
+          "body_hash": "00bee56e4156d32430f2084dea5f6bcb8b3c4329b9d7ce01507a9df76e378e34"
+        },
+        "crate::sched::tests::only_a_forks_pull_request_is_outside_and_only_when_forks_are_served": {
+          "file": "src/sched.rs",
+          "signature_hash": "2540b756ca4fac52274825353f1653f3a14b042ef01b5e8d0b25e11de45e41b6",
+          "body_hash": "01dfb6c0bde9577b2dbeac81595d63c0b7855695a90a4306d9f48190eaf85352"
+        },
+        "crate::wsl::tests::an_outside_job_gets_the_outside_slots_its_own_view_and_everything_else_hidden": {
+          "file": "src/wsl.rs",
+          "signature_hash": "78ae9649b8dcc893b94ab2be26693ac62bb4fe0740536866dec0eb3214ad1578",
+          "body_hash": "e4be0670cf2ae2d37d3092a9c5edb13134dcf16bdcc3eb928d88dc9d77b6b310"
+        }
+      }
+    },
+    "invariant.public_and_private_never_share": {
+      "verifier_symbols": {
+        "crate::gc::tests::cache_wipe_keeps_target_and_listed_dirs_including_public": {
+          "file": "src/gc.rs",
+          "signature_hash": "a7d37b499755add2defff74d256a820c0f6f610de5c8f06053effb976cd0d39a",
+          "body_hash": "117bfc2a56cc2b7103c985a774c876cf54b705f439872866922b6a7e21d5a6c1"
+        },
+        "crate::sched::tests::forks_and_missing_head_repo_denied": {
+          "file": "src/sched.rs",
+          "signature_hash": "00ebe9c2f5aa41f025b9ca29802727fa1790c66cf66b7dc6489e530e9f80ea19",
+          "body_hash": "de8644f5bf09602fa539542cf69022e209cb3e8caf1a029e4134a197d50468a4"
+        },
+        "crate::slot::tests::workdir_moves_aside_when_trust_domain_changes": {
+          "file": "src/slot.rs",
+          "signature_hash": "e2048d7497b15b5ed022f283fd6e79f810467d830f91447339de5bdcc87f2b9a",
+          "body_hash": "b612aff0a3a1bb88094e81353587811259eb4d40efb6d241727ef0f799e7cd7c"
+        }
+      }
+    },
+    "invariant.reclaim_stays_inside": {
+      "verifier_symbols": {
+        "crate::gc::tests::forgetting_a_repository_empties_only_its_idle_slots_and_leaves_the_caches": {
+          "file": "src/gc.rs",
+          "signature_hash": "2f8e472052f4da5cc58e907fe988b9cc160452192c79c51b52bfdff20dabbf90",
+          "body_hash": "c45240b8b008e63085d16b10e6e5a68d8fc8b6592c76e9fc43311505577e074c"
+        },
+        "crate::gc::tests::locked_items_survive": {
+          "file": "src/gc.rs",
+          "signature_hash": "552726a31e8107f500d28efc810d7e018bbad7c805e357a5dda0f8ecd7ba1c92",
+          "body_hash": "cbb7d3f55476490f57b241bf248d1f4a70594df66dcfef71a40c5d70859f22d5"
+        },
+        "crate::gc::tests::reclaiming_empties_the_slot_used_longest_ago_first_and_stops_at_the_goal": {
+          "file": "src/gc.rs",
+          "signature_hash": "dd51a368181f9f24bd7a473532bf7edce16c76ac4b145c5251d6a1e1f97eb586",
+          "body_hash": "792a9e8e1dd42ea6b9964841db462068ccc030aa363d66b14906b16d46aeac02"
+        },
+        "crate::gc::tests::safety_check_rejects_escapes": {
+          "file": "src/gc.rs",
+          "signature_hash": "77683aadda5d7beba7bc896fd9812f0939fcd680cab9a9d1701ab22eb10f0ea4",
+          "body_hash": "85b4810cae538df3a349a8d42e65c9c7cc8e52b5b8ecb8b78dd52b183c714445"
+        }
+      }
+    },
+    "invariant.red_has_a_reason": {
+      "verifier_symbols": {
+        "crate::diagnose::tests::a_job_killed_for_memory_is_the_machine_even_when_the_compiler_complains": {
+          "file": "src/diagnose.rs",
+          "signature_hash": "5115307fb4941715040c84422fce4583f414d1cda3a23c2f229b9769f2727603",
+          "body_hash": "cc7a5ad2e824a74b874a0d778af6eadc82bd9cd7d609570e5ab70fb085fc1a47"
+        },
+        "crate::diagnose::tests::each_kind_is_told_apart_and_the_line_is_kept": {
+          "file": "src/diagnose.rs",
+          "signature_hash": "4e3e7c05aa691cbba9ae90badc30056f4626d420d7e423f688b10c454ec57914",
+          "body_hash": "ff8dd41c5795afd6e964a972aeaad37250c051959a58389cd524fcaf26f4ed7b"
+        },
+        "crate::diagnose::tests::what_a_slot_kept_is_named_even_when_an_earlier_error_was_recovered_from": {
+          "file": "src/diagnose.rs",
+          "signature_hash": "f910dd9cf33e79f95e79d4a4b88415dd7c1328983869ab19129a6fe723852b53",
+          "body_hash": "ffe79c981e299a32d000132dad405f2e6c241d52e8ed9f6f874663d2b3e5c0a7"
+        }
+      }
+    },
+    "invariant.unchanged_is_not_redone": {
+      "verifier_symbols": {
+        "crate::slot::tests::parked_state_belongs_to_the_job_that_gets_it_back_whoever_made_it": {
+          "file": "src/slot.rs",
+          "signature_hash": "fcc3b05bc51bfe40d8ed3c5d420115a353d081d671d31a5eecc1da61b840a166",
+          "body_hash": "3e5466c612b03690713e1ee241d516bf47305e9b43af8562d7989d0a151bce47"
+        },
+        "crate::stamp::tests::state_directories_are_parked_and_come_back": {
+          "file": "src/stamp.rs",
+          "signature_hash": "0540bcbbaa27fbce0e60f289496dd3bca87bdd51e4152f9e0d0593e7b815f3bc",
+          "body_hash": "9dfdf9b2da82fbe66b4750063f28c3c3141ab7456d92c21d24313a2d828fcf2e"
+        },
+        "crate::stamp::tests::unchanged_files_get_their_time_back_and_changed_ones_do_not": {
+          "file": "src/stamp.rs",
+          "signature_hash": "9651c5b77af3fac359b4db1366e1239c8787eb30d300dd115683cd1e6d4268d3",
+          "body_hash": "9e9c7cf9ce8c67bb7be688dc6cff4e7055d26f1813eefe0c3ae1cc6220180983"
+        }
+      }
+    }
+  }
+}

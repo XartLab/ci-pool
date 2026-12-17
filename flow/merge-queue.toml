@@ -1,0 +1,28 @@
+# merge-queue config. Run: merge-queue run --config <this file> [--write]
+# Without --write nothing on GitHub is changed: the log says what it would do.
+#
+# Each repository needs its CI to react to the test branch, once per batch:
+#   on:
+#     push:
+#       branches: [main, 'merge-queue/test/**']
+# and must NOT react to 'merge-queue/build/**', which moves once per merged pull request.
+state_dir = "D:/tools/merge-queue/state"
+label = "ready-to-merge"   # the same label `git wt -y submit` adds (flow/wt.toml)
+batch_max = 4
+retries = 0                # a red batch has its failed jobs run again this many times before it is split or ejected; 0: no retry
+timeout_secs = 3600        # a batch still running after this is treated as failed; 0: no limit
+no_ci_secs = 600           # a batch no workflow picked up after this is treated as failed; 0: no limit
+poll_secs = 20
+# A pull request that already contains the tip of the base branch (what `git wt -y submit` leaves
+# behind) merges to exactly the files its own CI passed on. Such a result lands without a second
+# test. Set to false if the merge-queue workflow checks more than the pull request workflow.
+skip_identical = true
+# The bot also remembers what CI said about each result it tested, by content. Content that
+# passed is never tested again. reuse_red = true does the same for failures (one run less in
+# every bisection), but then a single flaky failure ejects a good pull request; leave it off
+# unless the repository's tests are reliable.
+reuse_red = false
+
+[[repo]]
+name = "owner/name"
+# base = "main"            # defaults to the repository's default branch

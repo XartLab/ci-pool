@@ -1,0 +1,8 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run pip install -r requirements.txt
+2026-03-04T10:11:12.2604560Z pip install -r requirements.txt
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z Collecting requests==2.32.3 (from -r requirements.txt (line 1))
+2026-03-04T10:11:12.6714560Z   Using cached requests-2.32.3-py3-none-any.whl
+2026-03-04T10:11:12.8084560Z ERROR: Could not find a version that satisfies the requirement fastjsonlib==9.4.1 (from versions: 9.2.0, 9.3.0, 9.4.0)
+2026-03-04T10:11:12.9454560Z ERROR: No matching distribution found for fastjsonlib==9.4.1
+2026-03-04T10:11:13.0824560Z ##[error]Process completed with exit code 1.

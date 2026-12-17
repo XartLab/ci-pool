@@ -1,0 +1,16 @@
+[package]
+name = "queue-settings"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+# The JSON Schema of `Settings`, for the pool's `ci-pool config schema`.
+schema = ["dep:schemars"]
+
+[dependencies]
+schemars = { version = "1", optional = true }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+toml = "0.8"

@@ -1,0 +1,5 @@
+2026-03-04T10:11:12.1234560Z ##[group]Run docker build -t app:test .
+2026-03-04T10:11:12.2604560Z docker build -t app:test .
+2026-03-04T10:11:12.3974560Z ##[endgroup]
+2026-03-04T10:11:12.5344560Z ERROR: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+2026-03-04T10:11:12.6714560Z ##[error]Process completed with exit code 1.
