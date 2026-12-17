@@ -75,7 +75,7 @@ jobs:
   guest:
     needs: version
     runs-on: ubuntu-latest
-    container: rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
     permissions:
       contents: read
       id-token: write
